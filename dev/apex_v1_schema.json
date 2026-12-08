@@ -717,6 +717,13 @@
       "default": "[]",
       "multiline": true
      }
+    ],
+    "save_drafts": [
+     "BOOLEAN",
+     {
+      "default": true,
+      "tooltip": "Save every Canvas picture to output/APEX/drafts so it shows in the APEX Library even if you pause here and never reach APEX Save."
+     }
     ]
    }
   },
@@ -2446,8 +2453,8 @@
     "hash_resources": [
      "BOOLEAN",
      {
-      "tooltip": "Hash models/LoRAs into the metadata (slow on first save of big models).",
-      "default": false
+      "tooltip": "Hash models/LoRAs into the metadata so Civitai can link them to their pages. Slow on the first save of a big model, then cached.",
+      "default": true
      }
     ]
    },

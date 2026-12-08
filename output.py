@@ -51,6 +51,27 @@ def stamp_workflow_credit(extra_pnginfo):
         pass
 
 
+DRAFT_FOLDER = "APEX/drafts"
+
+
+def stamped_metadata(g, pipe):
+    """LC Save Metadata node for `pipe`, with the 'made with APEX' stamp in a free-text field Lonecatone's node really has."""
+    meta_args = dict(pipe=pipe)
+    for name in string_inputs("LCSaveImageMetadata"):
+        if re.search(r"(extra|note|comment|software|custom|tag)", name, re.I):
+            meta_args[name] = APEX_STAMP
+            break
+    return g.node("LCSaveImageMetadata", **meta_args).out(0)
+
+
+def add_draft_save(g, image, pipe):
+    """Save a Canvas picture into output/APEX/drafts so the library can see it before it ever reaches APEX Save.
+    Lonecatone's save numbers its own files, so a repeated seed never overwrites an earlier draft."""
+    require_upstream("LCSaveImage", "LCSaveImageMetadata")
+    g.node("LCSaveImage", images=image, filename="APEX_draft_%seed", path=DRAFT_FOLDER, format="png", quality=95,
+           embed_workflow=False, embed_civitai=True, hash_resources=False, metadata=stamped_metadata(g, pipe))
+
+
 class ApexReview(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -109,8 +130,9 @@ class ApexSave(io.ComfyNode):
                 io.Int.Input("quality", default=95, min=1, max=100, tooltip="JPEG / WebP only."),
                 io.Boolean.Input("embed_workflow", default=True),
                 io.Boolean.Input("embed_civitai", default=True, tooltip="Write the Civitai-style parameters block."),
-                io.Boolean.Input("hash_resources", default=False,
-                                 tooltip="Hash models/LoRAs into the metadata (slow on first save of big models)."),
+                io.Boolean.Input("hash_resources", default=True,
+                                 tooltip="Hash models/LoRAs into the metadata so Civitai can link them to their pages. "
+                                         "Slow on the first save of a big model, then cached."),
             ],
             outputs=[io.Image.Output("image"), io.String.Output("saved_as")],
             enable_expand=True, is_output_node=True,
@@ -129,12 +151,6 @@ class ApexSave(io.ComfyNode):
         args = dict(images=image, filename=safe_stem(filename), path=safe_subfolder(folder), format=format, quality=quality,
                     embed_workflow=embed_workflow, embed_civitai=embed_civitai, hash_resources=hash_resources)
         if pipe is not None:
-            meta_args = dict(pipe=pipe)
-            # Stamp "made with APEX" into the metadata, but only in a free-text field that Lonecatone's node really has.
-            for name in string_inputs("LCSaveImageMetadata"):
-                if re.search(r"(extra|note|comment|software|custom|tag)", name, re.I):
-                    meta_args[name] = APEX_STAMP
-                    break
-            args["metadata"] = g.node("LCSaveImageMetadata", **meta_args).out(0)
+            args["metadata"] = stamped_metadata(g, pipe)   # includes the "made with APEX" stamp
         saved = g.node("LCSaveImage", **args)
         return io.NodeOutput(saved.out(0), saved.out(1), expand=g.finalize())

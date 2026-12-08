@@ -5,3 +5,7 @@
 First release of APEX: a new interface for Krea 2 in ComfyUI, built on Lonecatone's nodes. Sixteen nodes, seven workflows, a prompt library and a rating gallery.
 
 This is a new pack, not an update to the earlier four-node Apex Pipeline. Remove the old folder before installing, and start from the workflows in this repo.
+
+- Canvas has a **Save drafts to library** switch (on by default). Every Canvas picture is saved to `output/APEX/drafts`, so the library sees it even when a run is paused before APEX Save.
+- APEX Save now hashes models and LoRAs by default so Civitai can link them, and its Metadata section starts open.
+- Workflow cards are laid out at their own natural height, with no empty space.

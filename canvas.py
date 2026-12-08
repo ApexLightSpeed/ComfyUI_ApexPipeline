@@ -13,6 +13,7 @@ from comfy_execution.graph_utils import GraphBuilder
 
 from .common import PIPE, require_upstream, sampler_names, scheduler_names
 from .loras import prepare as prepare_loras
+from .output import add_draft_save
 
 
 class ApexCanvas(io.ComfyNode):
@@ -49,6 +50,9 @@ class ApexCanvas(io.ComfyNode):
                 io.Float.Input("flow_shift", default=4.0, min=0.0, max=100.0, step=0.05,
                                tooltip="ModelSamplingAuraFlow shift. 4 is what Lonecatone uses in front of Krea 2 / Krealism. "
                                        "0 = do not patch (use the model's own value)."),
+                io.Boolean.Input("save_drafts", default=True, optional=True,
+                                 tooltip="Save every Canvas picture to output/APEX/drafts so it shows in the APEX Library "
+                                         "even if you pause here and never reach APEX Save."),
             ],
             outputs=[PIPE.Output("pipe"), io.Image.Output("image")],
             enable_expand=True,
@@ -57,7 +61,7 @@ class ApexCanvas(io.ComfyNode):
 
     @classmethod
     def execute(cls, pipe, prompt, seed, width, height, steps, detailer_steps, cfg, sampler_name, scheduler,
-                speed_boost, grow_at_step, flow_shift, negative_prompt="", lora_rows="[]"):
+                speed_boost, grow_at_step, flow_shift, negative_prompt="", lora_rows="[]", save_drafts=True):
         require_upstream("LCPipeOut", "LCPipeEdit", "LCLoraLoader", "LCPromptToConditioningZero",
                          "LCPromptToConditioning", "EmptySD3LatentImage", "LCSamplerConfigureSimple",
                          "LCSpeedBoostKSampler", "VAEDecode", "PreviewImage")
@@ -99,4 +103,6 @@ class ApexCanvas(io.ComfyNode):
         ).out(0)
 
         g.node("PreviewImage", images=image)   # the Noir card shows this result
+        if save_drafts:   # lets the library see this picture even if the run is paused before APEX Save
+            add_draft_save(g, image, out_pipe)
         return io.NodeOutput(out_pipe, image, expand=g.finalize())

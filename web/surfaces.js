@@ -78,8 +78,8 @@ const SURFACE = {
   ApexReview: { kind: "review", width: 460, minHeight: 330, art: "./art/apex-flow-archive.jpg", sections: [] },
   ApexPreview: { kind: "preview", width: 500, minHeight: 420, sections: [] },
   ApexSave: { kind: "output", width: 520, minHeight: 640, art: "./art/apex-flow-archive.jpg",
-    sections: [["Save", "", ["filename", "folder", "format", "quality"]], ["Metadata", "", ["embed_workflow", "embed_civitai", "hash_resources"], true]],
-    labels: { filename: "File name", folder: "Folder (inside output)", format: "Format", quality: "Quality (jpeg/webp)", embed_workflow: "Embed workflow", embed_civitai: "Civitai-style parameters", hash_resources: "Hash models and LoRAs" } },
+    sections: [["Save", "", ["filename", "folder", "format", "quality"]], ["Metadata", "", ["embed_workflow", "embed_civitai", "hash_resources"]]],
+    labels: { filename: "File name", folder: "Folder (inside output)", format: "Format", quality: "Quality (jpeg/webp)", embed_workflow: "Embed workflow", embed_civitai: "Civitai-style parameters", hash_resources: "Hash models and LoRAs (Civitai links)" } },
 };
 export const SURFACES = SURFACE;
 
@@ -383,6 +383,9 @@ function buildCanvas(ctrl) {
   refreshers.push(paintGen); paintGen();
   const res = plate("Result");
   res.body.append(frame, h("div", { class: "apx-stage-actions" }, gen, gen2, cap), pauseToggle(ctrl, refreshers));
+  const draftCtl = control(ctrl, "save_drafts", refreshers, "Save drafts to library");
+  if (draftCtl) res.body.append(field("Save drafts to library", draftCtl),
+    h("div", { class: "apx-modehint" }, "Every Canvas picture is saved to output/APEX/drafts, so it shows in the library even if you pause here."));
   ctrl.body.append(res.root);
 
   // ---- canvas size

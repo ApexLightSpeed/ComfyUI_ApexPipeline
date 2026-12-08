@@ -126,6 +126,8 @@ Until then, use the git commands above. If you install through Manager and your 
 3. The fix nodes need a **SAM 3** file. Pick it in the "SAM 3 model" box.
 4. Write a prompt in **Canvas** and press **Generate**. When you like the picture, press the padlock to lock its seed.
 
+Canvas also saves each picture to `output/APEX/drafts`, so the library shows it even if you pause before the Save card. Switch that off with **Save drafts to library** on Canvas. APEX Save hashes your models and LoRAs by default so Civitai can link them; the first save with a big model is slow, then it is cached (switch it off under Metadata on the Save card).
+
 Your library data (ratings, prompts, collections, thumbnails) lives in `ComfyUI/user/default/apex/`. Your images are never moved or copied.
 
 </details>
