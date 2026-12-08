@@ -1,0 +1,71 @@
+"""Offline tests for the prompt library / rating gallery logic (no ComfyUI needed)."""
+import os, sys, tempfile, types, json, importlib, importlib.util
+from pathlib import Path
+from PIL import Image, PngImagePlugin
+
+tmp = tempfile.mkdtemp()
+user, out = os.path.join(tmp, "user"), os.path.join(tmp, "output")
+os.makedirs(os.path.join(out, "sub")); os.makedirs(user)
+fp = types.ModuleType("folder_paths"); fp.get_user_directory = lambda: user; fp.get_output_directory = lambda: out
+sys.modules["folder_paths"] = fp
+sys.modules["server"] = types.ModuleType("server")        # routes are optional: the logic must work without them
+pkg_dir = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("lib", pkg_dir / "library.py"); lib = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lib)
+
+def make(rel, text, color):
+    im = Image.new("RGB", (64, 48), color); info = PngImagePlugin.PngInfo()
+    if text: info.add_text("parameters", text)
+    full = os.path.join(out, rel); im.save(full, pnginfo=info)
+
+P1 = "a woman in <lora:film_grain:0.6> window light\nNegative prompt: blurry\nSteps: 12, Sampler: euler, Scheduler: simple, CFG scale: 1, Seed: 777, Size: 1024x1024, Model: krea2_turbo"
+P2 = "a red fox\nSteps: 8, Sampler: dpmpp_2m, CFG scale: 4.5, Seed: 5, Size: 768x1024, Model: other"
+make("a_00001.png", P1, "red"); make("sub/b_00001.png", P2, "blue"); make("c_00001.png", "", "green")
+open(os.path.join(out, "notes.txt"), "w").write("x")
+
+m = lib.parse_parameters(P1)
+assert m["seed"] == 777 and m["steps"] == 12 and m["cfg"] == 1.0 and m["sampler"] == "euler" and m["model"] == "krea2_turbo", m
+assert m["negative"] == "blurry" and m["loras"] == ["film_grain"] and m["size"] == "1024x1024", m
+m2 = lib.parse_parameters(P2); assert m2["seed"] == 5 and m2["cfg"] == 4.5 and m2["negative"] == "" and m2["prompt"] == "a red fox", m2
+
+r = lib.list_images(); assert r["total"] == 3, r
+assert {i["path"] for i in r["items"]} == {"a_00001.png", "sub/b_00001.png", "c_00001.png"}
+
+lib.rate("a_00001.png", rating=5, tags=["#keeper", "portrait", "KEEPER"], notes="best light")
+lib.rate("sub/b_00001.png", rating=2, flag="reject")
+assert lib.list_images(min_rating=4)["items"][0]["path"] == "a_00001.png"
+assert lib.list_images(sort="rating")["items"][0]["rating"] == 5
+assert lib.list_images(tag="portrait")["total"] == 1 and lib.list_images(q="fox")["total"] == 1
+assert lib.list_images(unrated=True)["total"] == 1 and lib.list_images(flag="reject")["total"] == 1
+assert lib.rate("a_00001.png", rating=9)["rating"] == 5      # clamped
+try: lib.rate("../../etc/passwd", rating=1); raise SystemExit("traversal not blocked")
+except ValueError: pass
+assert lib.safe_rel("../output/../../x") is None and lib.safe_rel("sub\\b_00001.png") == "sub/b_00001.png"
+
+c = lib.collection_create("Best of December")
+assert lib.collection_assign(c["id"], ["a_00001.png", "nope.png"]) == 1
+assert lib.list_images(collection=c["id"])["total"] == 1 and lib.collections_list()[0]["count"] == 1
+lib.collection_assign(c["id"], ["a_00001.png"], add=False); assert lib.list_images(collection=c["id"])["total"] == 0
+
+res = lib.duel_result("c_00001.png", "a_00001.png"); assert res["winner"]["elo"] > 1000 > res["loser"]["elo"], res
+assert abs(res["winner"]["elo"] + res["loser"]["elo"] - 2000) < 0.2
+pair = lib.duel_pair(); assert pair and pair[0]["path"] != pair[1]["path"]
+
+st = lib.stats(min_count=1); assert st["rated"] == 2 and st["model"][0]["name"] == "krea2_turbo" and st["lora"][0]["name"] == "film_grain", st
+
+assert lib.thumb_bytes("a_00001.png", 128)[:4] == b"RIFF"
+os.remove(os.path.join(out, "c_00001.png")); assert lib.list_images()["total"] == 2   # removed files drop out of the index
+
+p = lib.prompt_save({"title": "Window light", "text": "soft window light", "tags": ["portrait", "#light"], "folder": "Portraits"})
+assert p["id"] and "Portraits" in lib.PROMPTS.load()["folders"] and p["tags"] == ["portrait", "light"]
+assert lib.prompt_use(p["id"])["uses"] == 1
+assert lib.prompt_import([{"text": "a", "id": p["id"]}, {"text": "  "}]) == 1 and len(lib.PROMPTS.load()["prompts"]) == 2
+lib.folder_delete("Portraits"); assert lib.PROMPTS.load()["prompts"][p["id"]]["folder"] == ""
+assert lib.prompt_delete(p["id"]) and not lib.prompt_delete(p["id"])
+
+# state survives a restart, and a corrupt file never breaks the library
+lib.PROMPTS.data = lib.RATINGS.data = lib.INDEX.data = None
+assert {i["path"]: i["rating"] for i in lib.list_images()["items"]}["a_00001.png"] == 5
+open(os.path.join(user, "default", "apex", "ratings.json"), "w").write("{ not json")
+lib.RATINGS.data = None; assert lib.list_images()["total"] == 2
+print("library: all tests passed")

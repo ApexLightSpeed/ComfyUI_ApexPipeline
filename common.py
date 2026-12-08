@@ -1,0 +1,220 @@
+"""Shared helpers for APEX stage nodes.
+
+Design rule: APEX never re-implements a Lonecatone node. Every APEX node expands (ComfyUI
+`NodeOutput(expand=...)`) into calls to the *registered* upstream classes, wired the way his own
+reference workflows wire them. This file only holds schema helpers and a few wiring helpers.
+"""
+
+from __future__ import annotations
+
+from comfy_api.latest import io
+
+PIPE = io.Custom("LC_PIPE")
+MODEL = PIPE                      # legacy alias used by older modules
+VISION_MODEL = io.Custom("LC_VISION_MODEL")
+
+# Output slots of LCPipeOut (verified against the live schema: product_object_info.json)
+PO_MODEL, PO_CLIP, PO_VAE, PO_IMAGE = 1, 2, 3, 7
+PO_SEED, PO_TOTAL_STEPS, PO_CFG, PO_DETAILER_STEPS = 17, 18, 19, 25
+
+UNAVAILABLE = "UNAVAILABLE · "
+
+
+# --------------------------------------------------------------------------------------
+# upstream lookup (lazy: never call at import time, upstream packs may load after APEX)
+# --------------------------------------------------------------------------------------
+def upstream_class(node_id: str):
+    import nodes
+    return getattr(nodes, "NODE_CLASS_MAPPINGS", {}).get(node_id)
+
+
+def require_upstream(*node_ids: str) -> None:
+    missing = [n for n in node_ids if upstream_class(n) is None]
+    if missing:
+        raise RuntimeError(
+            "APEX needs these Lonecatone/ComfyUI nodes but they are not registered: "
+            + ", ".join(missing)
+            + ". Install/enable ComfyUI_LC123_nodes, ComfyUI_LC_MaskMaker_nodes (and comfyui-krea2edit for "
+              "Identity Edit), then restart ComfyUI."
+        )
+
+
+def input_definition(node_id: str, input_name: str):
+    cls = upstream_class(node_id)
+    if cls is None or not hasattr(cls, "INPUT_TYPES"):
+        return None
+    try:
+        schema = cls.INPUT_TYPES()
+    except Exception:
+        return None
+    for category in ("required", "optional"):
+        value = schema.get(category, {}).get(input_name)
+        if value is not None:
+            return category, value
+    return None
+
+
+def choices(node_id: str, input_name: str, *, local_only: bool = False, fallback: tuple = ()) -> list:
+    definition = input_definition(node_id, input_name)
+    values = definition[1][0] if definition else None
+    if callable(values):
+        try:
+            values = values()
+        except Exception:
+            values = None
+    result = [str(v) for v in values] if isinstance(values, (list, tuple)) else []
+    if local_only:
+        result = [v for v in result if not v.lower().startswith(("⬇ download", "download:"))]
+    return result or list(fallback)
+
+
+def upstream_default(node_id: str, input_name: str, fallback=None):
+    definition = input_definition(node_id, input_name)
+    if not definition:
+        return fallback
+    value = definition[1]
+    if len(value) > 1 and isinstance(value[1], dict):
+        return value[1].get("default", fallback)
+    return fallback
+
+
+def first_option(node_id: str, input_name: str, fallback=""):
+    """Upstream default if it has one, else the first listed option (required combos must be filled)."""
+    default = upstream_default(node_id, input_name, None)
+    if default is not None:
+        return default
+    values = choices(node_id, input_name)
+    return values[0] if values else fallback
+
+
+def unavailable_value(value) -> bool:
+    return str(value or "").startswith("UNAVAILABLE")
+
+
+# --------------------------------------------------------------------------------------
+# option lists that do not depend on load order
+# --------------------------------------------------------------------------------------
+def sampler_names() -> list:
+    """Native ComfyUI samplers (what LC's own list starts with). RES4LYF names are appended when
+    the upstream node is already registered."""
+    try:
+        import comfy.samplers
+        base = list(comfy.samplers.KSampler.SAMPLERS)
+    except Exception:
+        base = ["euler"]
+    for extra in choices("LCSpeedBoostKSampler", "sampler_name"):
+        if extra not in base:
+            base.append(extra)
+    return base
+
+
+def scheduler_names() -> list:
+    try:
+        import comfy.samplers
+        base = list(comfy.samplers.KSampler.SCHEDULERS)
+    except Exception:
+        base = ["simple"]
+    for extra in choices("LCSpeedBoostKSampler", "scheduler"):
+        if extra not in base:
+            base.append(extra)
+    return base
+
+
+def lora_files() -> list:
+    try:
+        import folder_paths
+        return list(folder_paths.get_filename_list("loras"))
+    except Exception:
+        return []
+
+
+def pick_lora(keyword: str, fallback: str) -> tuple:
+    """(options, default) for a LoRA picker that prefers files containing `keyword`."""
+    files = lora_files()
+    hits = [f for f in files if keyword in f.lower()]
+    options = hits + [f for f in files if f not in hits]
+    if not options:
+        options = [fallback]
+    return options, (hits[0] if hits else options[0])
+
+
+def combo_input(node_id, input_name, *, display_name=None, default=None, local_only=False,
+                fallback=(), tooltip=None):
+    values = choices(node_id, input_name, local_only=local_only, fallback=fallback)
+    if not values:
+        values = [UNAVAILABLE + "upstream options not registered"]
+    if local_only and not any(not v.startswith("UNAVAILABLE") for v in values):
+        values = [UNAVAILABLE + "no local model file found"]
+        selected = values[0]
+    else:
+        selected = default if default in values else upstream_default(node_id, input_name, values[0])
+        if selected not in values:
+            selected = values[0]
+    upstream_tooltip = None
+    definition = input_definition(node_id, input_name)
+    if definition and len(definition[1]) > 1 and isinstance(definition[1][1], dict):
+        upstream_tooltip = definition[1][1].get("tooltip")
+    return io.Combo.Input(input_name, options=values, display_name=display_name,
+                          default=selected, tooltip=tooltip or upstream_tooltip)
+
+
+# --------------------------------------------------------------------------------------
+# Studio controls (LCOptimizerPipe) - option lists come from the optimizer itself
+# --------------------------------------------------------------------------------------
+def profile_controls():
+    return [
+        combo_input("LCOptimizerPipe", "base_model", display_name="Model family", default="Krea 2 (Turbo)"),
+        combo_input("LCOptimizerPipe", "goal", display_name="Optimization goal", default="Optimal"),
+        combo_input("LCOptimizerPipe", "model_file", display_name="Diffusion model", default="★ Recommended"),
+        combo_input("LCOptimizerPipe", "text_encoder", display_name="Text encoder", default="★ Recommended"),
+        combo_input("LCOptimizerPipe", "vae", display_name="VAE", default="★ Recommended"),
+        combo_input("LCOptimizerPipe", "speed_ups", display_name="Speed profile", default="Auto"),
+        combo_input("LCOptimizerPipe", "attention", display_name="Attention", default="auto"),
+        combo_input("LCOptimizerPipe", "fp16_accumulation", display_name="FP16 accumulation", default="auto"),
+        combo_input("LCOptimizerPipe", "step_cache", display_name="Step cache", default="auto"),
+        combo_input("LCOptimizerPipe", "torch_compile", display_name="Torch compile", default="off"),
+        combo_input("LCOptimizerPipe", "qwen21_cache", display_name="Qwen cache", default="auto"),
+        combo_input("LCOptimizerPipe", "clip_type", display_name="Encoder type", default="krea2"),
+        combo_input("LCOptimizerPipe", "spectrum", display_name="Spectrum", default="auto"),
+    ]
+
+
+OPTIMIZER_KEYS = ("base_model", "goal", "model_file", "text_encoder", "vae", "speed_ups", "attention",
+                  "fp16_accumulation", "step_cache", "torch_compile", "qwen21_cache", "clip_type", "spectrum")
+
+
+# --------------------------------------------------------------------------------------
+# wiring helpers (all operate on a GraphBuilder)
+# --------------------------------------------------------------------------------------
+def pipe_image(graph, pipe, image=None):
+    """The image a stage works on: a wired `image` wins, otherwise the picture riding in the pipe."""
+    if image is not None:
+        return image
+    return graph.node("LCPipeOut", pipe=pipe).out(PO_IMAGE)
+
+
+def compare_node(graph, before, after):
+    """Lonecatone's own compare node; APEX's UI reads its a_images/b_images to draw the slider."""
+    return graph.node("LCBatchImageComparer", image_a=before, image_b=after)
+
+
+def gate(graph, hold: bool, value):
+    """Review hold: when `hold` is on the branch after this stage is skipped quietly (LCGate)."""
+    return graph.node("LCGate", open=not bool(hold), input=value).out(0)
+
+
+def string_inputs(node_id: str) -> list:
+    """Names of the STRING inputs an upstream node really has (used to fill optional fields only if they exist)."""
+    cls = upstream_class(node_id)
+    if cls is None or not hasattr(cls, "INPUT_TYPES"):
+        return []
+    try:
+        schema = cls.INPUT_TYPES()
+    except Exception:
+        return []
+    found = []
+    for category in ("required", "optional"):
+        for name, spec in (schema.get(category) or {}).items():
+            if isinstance(spec, (list, tuple)) and spec and spec[0] == "STRING":
+                found.append(name)
+    return found

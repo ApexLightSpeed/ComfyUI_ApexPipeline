@@ -1,0 +1,2648 @@
+{
+ "ApexStudio": {
+  "input": {
+   "required": {
+    "base_model": [
+     "COMBO",
+     {
+      "display_name": "Model family",
+      "tooltip": "The model family. Picks the recommended files and the checks.",
+      "default": "Krea 2 (Turbo)",
+      "multiselect": false,
+      "options": [
+       "Anima (2B)",
+       "FIBO 2.0 Edit Turbo",
+       "Flux 3 Klein (Base)",
+       "Flux 3 Klein (Distilled)",
+       "Flux.2 Klein 9B (Base)",
+       "Flux.2 Klein 9B (Distilled)",
+       "Ideogram 4",
+       "Illustrious XL (SDXL)",
+       "Krea 2 (Raw)",
+       "Krea 2 (Turbo)",
+       "MiniMax H3 Image",
+       "MOSS Image (Base)",
+       "MOSS Image (SFT)",
+       "Pony Diffusion V6 XL (SDXL)",
+       "Qwen-Image 2.1",
+       "SDXL 1.0",
+       "SenseNova U1.6",
+       "Z-Image Turbo",
+       "Custom"
+      ]
+     }
+    ],
+    "goal": [
+     "COMBO",
+     {
+      "display_name": "Optimization goal",
+      "tooltip": "Quality = closest to bf16. Optimal = fast and near identical. Fast = fastest that still looks right.",
+      "default": "Optimal",
+      "multiselect": false,
+      "options": [
+       "Quality",
+       "Optimal",
+       "Fast"
+      ]
+     }
+    ],
+    "model_file": [
+     "COMBO",
+     {
+      "display_name": "Diffusion model",
+      "default": "\u2605 Recommended",
+      "multiselect": false,
+      "options": [
+       "\u2605 Recommended",
+       "From checkpoint",
+       "None",
+       "\u2b07 Download: anima-base-v1.0.safetensors",
+       "\u2b07 Download: anima-base-v1.0-fp8.safetensors",
+       "\u2b07 Download: anima-base-v1.0-int8convrot.safetensors",
+       "\u2b07 Download: anima-base-v1.0-Q8_0.gguf",
+       "\u2b07 Download: anima-base-v1.0-Q6_K.gguf",
+       "\u2b07 Download: anima-base-v1.0-Q4_K_M.gguf",
+       "\u2b07 Download: anima-base-v1.0-mxfp8.safetensors",
+       "\u2b07 Download: anima-base-v1.0-Q5_K_M.gguf",
+       "\u2b07 Download: anima-base-v1.0-Q3_K_M.gguf",
+       "\u2b07 Download: fibo2_edit_turbo_bf16.safetensors",
+       "\u2b07 Download: fibo2_edit_turbo_int8_convrot.safetensors",
+       "\u2b07 Download: fibo2_edit_turbo-w6a8_convrot.safetensors",
+       "\u2b07 Download: fibo2_edit_turbo_nvfp4.safetensors",
+       "\u2b07 Download: fibo2_edit_turbo-Q8_0.gguf",
+       "\u2b07 Download: fibo2_edit_turbo-Q4_K_M.gguf",
+       "\u2b07 Download: flux-2-klein-base-9b.safetensors",
+       "\u2b07 Download: flux-2-klein-base-9b-BF16.gguf",
+       "\u2b07 Download: flux-2-klein-base-9b-fp8.safetensors",
+       "\u2b07 Download: flux-2-klein-base-9b-nvfp4.safetensors",
+       "\u2b07 Download: flux-2-klein-base-9b-Q8_0.gguf",
+       "\u2b07 Download: flux-2-klein-base-9b-Q6_K.gguf",
+       "\u2b07 Download: flux-2-klein-base-9b-Q5_K_M.gguf",
+       "\u2b07 Download: flux-2-klein-base-9b-Q4_K_M.gguf",
+       "\u2b07 Download: flux-2-klein-base-9b-Q3_K_M.gguf",
+       "\u2b07 Download: flux-2-klein-9b.safetensors",
+       "\u2b07 Download: flux-2-klein-9b-BF16.gguf",
+       "\u2b07 Download: flux-2-klein-9b-fp8.safetensors",
+       "\u2b07 Download: flux-2-klein-9b-nvfp4.safetensors",
+       "\u2b07 Download: flux-2-klein-9b-Q8_0.gguf",
+       "\u2b07 Download: flux-2-klein-9b-Q6_K.gguf",
+       "\u2b07 Download: flux-2-klein-9b-Q5_K_M.gguf",
+       "\u2b07 Download: flux-2-klein-9b-Q4_K_M.gguf",
+       "\u2b07 Download: flux-2-klein-9b-Q3_K_M.gguf",
+       "\u2b07 Download: flux3-image-klein-bf16.safetensors",
+       "\u2b07 Download: flux3-image-klein-int8-convrot.safetensors",
+       "\u2b07 Download: flux3-image-klein-nvfp4.safetensors",
+       "\u2b07 Download: flux-3-image-klein-Q8_0.gguf",
+       "\u2b07 Download: flux-3-image-klein-Q6_K.gguf",
+       "\u2b07 Download: flux-3-image-klein-Q5_K_M.gguf",
+       "\u2b07 Download: flux-3-image-klein-Q4_K_M.gguf",
+       "\u2b07 Download: flux-3-image-klein-Q3_K_M.gguf",
+       "\u2b07 Download: flux3-image-klein-base-bf16.safetensors",
+       "\u2b07 Download: flux3-image-klein-base-int8-convrot.safetensors",
+       "\u2b07 Download: flux3-image-klein-base-nvfp4.safetensors",
+       "\u2b07 Download: flux-3-image-klein-base-Q8_0.gguf",
+       "\u2b07 Download: flux-3-image-klein-base-Q6_K.gguf",
+       "\u2b07 Download: flux-3-image-klein-base-Q5_K_M.gguf",
+       "\u2b07 Download: flux-3-image-klein-base-Q4_K_M.gguf",
+       "\u2b07 Download: flux-3-image-klein-base-Q3_K_M.gguf",
+       "\u2b07 Download: ideogram4_fp8_scaled.safetensors",
+       "\u2b07 Download: ideogram4_int8_convrot.safetensors",
+       "\u2b07 Download: ideogram4_nvfp4_mixed.safetensors",
+       "\u2b07 Download: Illustrious-XL-v1.0.safetensors",
+       "\u2b07 Download: krea2_turbo_bf16.safetensors",
+       "\u2b07 Download: krea2_turbo_fp8_scaled.safetensors",
+       "\u2b07 Download: krea2_turbo_int8_convrot.safetensors",
+       "\u2b07 Download: krea2_turbo_mxfp8.safetensors",
+       "\u2b07 Download: krea2_turbo_nvfp4.safetensors",
+       "\u2b07 Download: krea2_turbo-Q8_0.gguf",
+       "\u2b07 Download: krea2_turbo-Q6_K.gguf",
+       "\u2b07 Download: krea2_turbo-Q5_K_M.gguf",
+       "\u2b07 Download: krea2_turbo-Q4_K_M.gguf",
+       "\u2b07 Download: krea2_turbo-Q3_K_M.gguf",
+       "\u2b07 Download: krea2_turbo-Q2_K.gguf",
+       "\u2b07 Download: krea2_raw_bf16.safetensors",
+       "\u2b07 Download: krea2_raw_fp8_scaled.safetensors",
+       "\u2b07 Download: krea2_raw_int8_convrot.safetensors",
+       "\u2b07 Download: minimax_h3_image_pruned_bf16.safetensors",
+       "\u2b07 Download: minimax_h3_image_pruned_int8_convrot.safetensors",
+       "\u2b07 Download: minimax_h3_image_pruned_w4a8.safetensors",
+       "\u2b07 Download: moss_image_sft_bf16.safetensors",
+       "\u2b07 Download: moss_image_sft_int8_convrot.safetensors",
+       "\u2b07 Download: moss_image_base_bf16.safetensors",
+       "\u2b07 Download: moss_image_base_int8_convrot.safetensors",
+       "\u2b07 Download: ponyDiffusionV6XL_v6StartWithThisOne.safetensors",
+       "\u2b07 Download: qwen_image_2.1_bf16.safetensors",
+       "\u2b07 Download: qwen_image_2.1_int8_convrot.safetensors",
+       "\u2b07 Download: qwen_image_2.1_Q8_0.gguf",
+       "\u2b07 Download: qwen_image_2.1_Q6_K.gguf",
+       "\u2b07 Download: qwen_image_2.1_Q5_K_M.gguf",
+       "\u2b07 Download: qwen_image_2.1_Q4_K_M.gguf",
+       "\u2b07 Download: qwen_image_2.1_Q3_K_M.gguf",
+       "\u2b07 Download: sd_xl_base_1.0.safetensors",
+       "\u2b07 Download: sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+       "\u2b07 Download: sensenova_u1.6_8b_mot_bf16.safetensors",
+       "\u2b07 Download: z_image_turbo_bf16.safetensors",
+       "\u2b07 Download: z_image_turbo_int8_convrot.safetensors",
+       "\u2b07 Download: z_image_turbo_nvfp4.safetensors",
+       "\u2b07 Download: z-image-turbo-fp8-e4m3fn.safetensors",
+       "\u2b07 Download: z-image-turbo-Q8_0.gguf",
+       "\u2b07 Download: z-image-turbo-Q6_K.gguf",
+       "\u2b07 Download: z-image-turbo-Q5_K_M.gguf",
+       "\u2b07 Download: z-image-turbo-Q4_K_M.gguf",
+       "\u2b07 Download: z-image-turbo-Q3_K_M.gguf",
+       "\u2b07 Download: z-image-turbo-Q2_K.gguf",
+       "gonzaLomoKrea2_v40_int8_convrot.safetensors",
+       "krea2_turbo_anime_fp8_e4m3.safetensors",
+       "lustifyNSFWCheckpoint_v10Krea2_2996235.safetensors",
+       "placeholder\\kreamania_variant8_3315189.safetensors",
+       "qwen_image_2.1_int8_convrot.safetensors",
+       "rayArtshoot_krea2NSFWV5Int8c.safetensors",
+       "sam3.1_multiplex_fp16.safetensors",
+       "sickOllie_krea2_full_int8.safetensors",
+       "z_image_turbo_int8_convrot.safetensors"
+      ]
+     }
+    ],
+    "text_encoder": [
+     "COMBO",
+     {
+      "display_name": "Text encoder",
+      "default": "\u2605 Recommended",
+      "multiselect": false,
+      "options": [
+       "\u2605 Recommended",
+       "From checkpoint",
+       "None",
+       "\u2b07 Download: qwen_3_06b_base.safetensors",
+       "\u2b07 Download: qwen3vl_4b_bf16.safetensors",
+       "\u2b07 Download: qwen3vl_4b_int8_convrot.safetensors",
+       "\u2b07 Download: qwen_3_8b.safetensors",
+       "\u2b07 Download: qwen_3_8b_fp8mixed.safetensors",
+       "\u2b07 Download: qwen_3_8b_fp4mixed.safetensors",
+       "\u2b07 Download: Qwen3-8B-Q4_K_M.gguf",
+       "\u2b07 Download: qwen3vl_8b_fp8_scaled.safetensors",
+       "\u2b07 Download: qwen3vl_8b_nvfp4.safetensors",
+       "\u2b07 Download: qwen3vl_4b_fp8_scaled.safetensors",
+       "\u2b07 Download: qwen3vl_4b-iq4_xs.gguf",
+       "\u2b07 Download: qwen3vl_32b_minimax_h3_bf16.safetensors",
+       "\u2b07 Download: qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+       "\u2b07 Download: qwen3vl_32b_minimax_h3_w4a8_mixed.safetensors",
+       "\u2b07 Download: qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+       "\u2b07 Download: qwen3.5_9b_bf16.safetensors",
+       "\u2b07 Download: qwen3.5_9b_int8_convrot.safetensors",
+       "\u2b07 Download: qwen3.5_9b_w4a8_gptq.safetensors",
+       "\u2b07 Download: qwen3.5_9b_uncensored_int8_convrot.safetensors",
+       "\u2b07 Download: qwen3.5_9b_uncensored_fp8_e4m3fn.safetensors",
+       "\u2b07 Download: qwen3.5_9b_uncensored_bf16.safetensors",
+       "\u2b07 Download: qwen3vl_8b_bf16.safetensors",
+       "\u2b07 Download: qwen3vl_8b_int8_convrot.safetensors",
+       "\u2b07 Download: qwen3vl_8b_w4a8.safetensors",
+       "\u2b07 Download: qwen_3_4b.safetensors",
+       "\u2b07 Download: qwen_3_4b_fp8_mixed.safetensors",
+       "\u2b07 Download: qwen_3_4b_fp4_mixed.safetensors",
+       "\u2b07 Download: Qwen3-4B-Q4_K_M.gguf",
+       "Huihui-Qwen3-VL-4B-Instruct-abliterated-fp8_scaled.safetensors",
+       "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors",
+       "qwen_3_4b_fp8_mixed.safetensors"
+      ]
+     }
+    ],
+    "vae": [
+     "COMBO",
+     {
+      "display_name": "VAE",
+      "default": "\u2605 Recommended",
+      "multiselect": false,
+      "options": [
+       "\u2605 Recommended",
+       "From checkpoint",
+       "None",
+       "\u2b07 Download: qwen_image_vae.safetensors",
+       "\u2b07 Download: flux2-vae.safetensors",
+       "\u2b07 Download: minimax_h3_image_vae_fp16.safetensors",
+       "\u2b07 Download: flux2-vae_small.safetensors",
+       "\u2b07 Download: qwen_image_2.1_vae_bf16.safetensors",
+       "\u2b07 Download: ae.safetensors",
+       "ae.safetensors",
+       "qwen_image_2.1_vae_bf16.safetensors",
+       "qwen_image_vae.safetensors"
+      ]
+     }
+    ],
+    "speed_ups": [
+     "COMBO",
+     {
+      "display_name": "Speed profile",
+      "tooltip": "Auto = from the System & Model Optimization Report. Manual = choose each one below.",
+      "default": "Auto",
+      "multiselect": false,
+      "options": [
+       "Auto",
+       "Manual"
+      ]
+     }
+    ],
+    "attention": [
+     "COMBO",
+     {
+      "display_name": "Attention",
+      "tooltip": "Attention backend. auto = the fastest one that passed the report's test.",
+      "default": "auto",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "pytorch",
+       "sage",
+       "sage3",
+       "flash",
+       "xformers",
+       "comfy_kitchen_int8"
+      ]
+     }
+    ],
+    "fp16_accumulation": [
+     "COMBO",
+     {
+      "display_name": "FP16 accumulation",
+      "tooltip": "Faster fp16 math with a small quality cost. auto = Fast goal only.",
+      "default": "auto",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "on",
+       "off"
+      ]
+     }
+    ],
+    "step_cache": [
+     "COMBO",
+     {
+      "display_name": "Step cache",
+      "tooltip": "EasyCache: skips steps that barely change. auto = Fast goal, 20+ steps.",
+      "default": "auto",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "on",
+       "off"
+      ]
+     }
+    ],
+    "torch_compile": [
+     "COMBO",
+     {
+      "display_name": "Torch compile",
+      "tooltip": "Compiles the model: the first run is slow, later runs are faster. Needs Triton.",
+      "default": "off",
+      "multiselect": false,
+      "options": [
+       "off",
+       "on"
+      ]
+     }
+    ],
+    "qwen21_cache": [
+     "COMBO",
+     {
+      "display_name": "Qwen cache",
+      "tooltip": "Qwen-Image 2.1 only (Qwen Image 2.1 Cache): where the KV cache lives and how it is stored. auto = lossless, int8 on the Fast goal or cards under 16 GB. int8 halves the cache at about bf16 accuracy, int4 quarters it but roughly doubles the per-step error. RAM costs little speed. off = slowest.",
+      "default": "auto",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "lossless",
+       "int8",
+       "int4",
+       "RAM",
+       "RAM + int8",
+       "off"
+      ]
+     }
+    ],
+    "clip_type": [
+     "COMBO",
+     {
+      "display_name": "Encoder type",
+      "tooltip": "Custom only: how the text encoder is loaded (CLIPLoader's type). auto = from the encoder's shape when it matches one known base model. Ignored for the other base models and for a checkpoint's own encoder.",
+      "default": "krea2",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "stable_diffusion",
+       "stable_cascade",
+       "sd3",
+       "stable_audio",
+       "mochi",
+       "ltxv",
+       "pixart",
+       "cosmos",
+       "lumina2",
+       "wan",
+       "hidream",
+       "chroma",
+       "ace",
+       "omnigen2",
+       "qwen_image",
+       "hunyuan_image",
+       "flux2",
+       "ovis",
+       "longcat_image",
+       "cogvideox",
+       "lens",
+       "pixeldit",
+       "ideogram4",
+       "boogu",
+       "krea2",
+       "joyimage",
+       "mage",
+       "minimax",
+       "yue2",
+       "flux3",
+       "moss_image",
+       "fibo2"
+      ]
+     }
+    ],
+    "spectrum": [
+     "COMBO",
+     {
+      "display_name": "Spectrum",
+      "tooltip": "MOSS Image and Krea 2: Spectrum forecasts some steps instead of running them, with no visible change in our tests (MOSS about 1.7x, Krea 2 Turbo about 1.35x, Raw about 1.6x). Built in, nothing to install. auto = Optimal and Fast goals; the first 20% of the steps always run (the layout forms there) and it sits out runs under 8 steps. off = opt out (works with speed_ups on Auto too). Replaces the step cache when on.",
+      "default": "auto",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "on",
+       "off"
+      ]
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "STRING"
+  ],
+  "output_name": [
+   "pipe",
+   "summary"
+  ],
+  "display_name": "APEX Studio \u00b7 Models"
+ },
+ "ApexImageIn": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {
+      "display_name": "Studio pipe"
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "tooltip": "What the picture shows. Used as scene context by the fix stages.",
+      "default": "",
+      "multiline": true
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 24120411,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "default": 12,
+      "min": 1,
+      "max": 200
+     }
+    ],
+    "detailer_steps": [
+     "INT",
+     {
+      "default": 9,
+      "min": 1,
+      "max": 200
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.1
+     }
+    ],
+    "sampler_name": [
+     "COMBO",
+     {
+      "default": "euler",
+      "multiselect": false,
+      "options": [
+       "euler",
+       "euler_cfg_pp",
+       "euler_ancestral",
+       "euler_ancestral_cfg_pp",
+       "heun",
+       "heunpp2",
+       "exp_heun_2_x0",
+       "exp_heun_2_x0_sde",
+       "dpm_2",
+       "dpm_2_ancestral",
+       "lms",
+       "dpm_fast",
+       "dpm_adaptive",
+       "dpmpp_2s_ancestral",
+       "dpmpp_2s_ancestral_cfg_pp",
+       "dpmpp_sde",
+       "dpmpp_sde_gpu",
+       "dpmpp_2m",
+       "dpmpp_2m_cfg_pp",
+       "dpmpp_2m_sde",
+       "dpmpp_2m_sde_gpu",
+       "dpmpp_2m_sde_heun",
+       "dpmpp_2m_sde_heun_gpu",
+       "dpmpp_3m_sde",
+       "dpmpp_3m_sde_gpu",
+       "ddpm",
+       "lcm",
+       "ipndm",
+       "ipndm_v",
+       "deis",
+       "cfgpp_ud10_ab",
+       "res_multistep",
+       "res_multistep_cfg_pp",
+       "res_multistep_ancestral",
+       "res_multistep_ancestral_cfg_pp",
+       "gradient_estimation",
+       "gradient_estimation_cfg_pp",
+       "er_sde",
+       "seeds_2",
+       "seeds_3",
+       "sa_solver",
+       "sa_solver_pece",
+       "ddim",
+       "uni_pc",
+       "uni_pc_bh2"
+      ]
+     }
+    ],
+    "scheduler": [
+     "COMBO",
+     {
+      "default": "simple",
+      "multiselect": false,
+      "options": [
+       "simple",
+       "sgm_uniform",
+       "karras",
+       "exponential",
+       "ddim_uniform",
+       "beta",
+       "normal",
+       "linear_quadratic",
+       "kl_optimal",
+       "beta57",
+       "bong_tangent"
+      ]
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE"
+  ],
+  "output_name": [
+   "pipe",
+   "image"
+  ],
+  "display_name": "APEX Image In \u00b7 Existing picture"
+ },
+ "ApexCanvas": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {
+      "display_name": "Studio pipe"
+     }
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "default": "a candid portrait photograph, soft window light, natural skin texture, 85mm",
+      "multiline": true
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 24120411,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 4096,
+      "step": 16
+     }
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 4096,
+      "step": 16
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "Lonecatone's Simple Krea 2 workflow uses 12.",
+      "default": 12,
+      "min": 1,
+      "max": 200
+     }
+    ],
+    "detailer_steps": [
+     "INT",
+     {
+      "tooltip": "Steps handed to the face/eye/hand detailers (their denoise is a fraction of this). Lonecatone's workflow uses 9.",
+      "default": 9,
+      "min": 1,
+      "max": 200
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.1
+     }
+    ],
+    "sampler_name": [
+     "COMBO",
+     {
+      "default": "euler",
+      "multiselect": false,
+      "options": [
+       "euler",
+       "euler_cfg_pp",
+       "euler_ancestral",
+       "euler_ancestral_cfg_pp",
+       "heun",
+       "heunpp2",
+       "exp_heun_2_x0",
+       "exp_heun_2_x0_sde",
+       "dpm_2",
+       "dpm_2_ancestral",
+       "lms",
+       "dpm_fast",
+       "dpm_adaptive",
+       "dpmpp_2s_ancestral",
+       "dpmpp_2s_ancestral_cfg_pp",
+       "dpmpp_sde",
+       "dpmpp_sde_gpu",
+       "dpmpp_2m",
+       "dpmpp_2m_cfg_pp",
+       "dpmpp_2m_sde",
+       "dpmpp_2m_sde_gpu",
+       "dpmpp_2m_sde_heun",
+       "dpmpp_2m_sde_heun_gpu",
+       "dpmpp_3m_sde",
+       "dpmpp_3m_sde_gpu",
+       "ddpm",
+       "lcm",
+       "ipndm",
+       "ipndm_v",
+       "deis",
+       "cfgpp_ud10_ab",
+       "res_multistep",
+       "res_multistep_cfg_pp",
+       "res_multistep_ancestral",
+       "res_multistep_ancestral_cfg_pp",
+       "gradient_estimation",
+       "gradient_estimation_cfg_pp",
+       "er_sde",
+       "seeds_2",
+       "seeds_3",
+       "sa_solver",
+       "sa_solver_pece",
+       "ddim",
+       "uni_pc",
+       "uni_pc_bh2"
+      ]
+     }
+    ],
+    "scheduler": [
+     "COMBO",
+     {
+      "default": "simple",
+      "multiselect": false,
+      "options": [
+       "simple",
+       "sgm_uniform",
+       "karras",
+       "exponential",
+       "ddim_uniform",
+       "beta",
+       "normal",
+       "linear_quadratic",
+       "kl_optimal",
+       "beta57",
+       "bong_tangent"
+      ]
+     }
+    ],
+    "speed_boost": [
+     "BOOLEAN",
+     {
+      "tooltip": "On = Speed Boost picks the switch step itself (about 2x faster). Off = use 'grow at step' below.",
+      "default": true
+     }
+    ],
+    "grow_at_step": [
+     "INT",
+     {
+      "tooltip": "Only used when Speed Boost is off. 0 = plain KSampler.",
+      "default": 4,
+      "min": 0,
+      "max": 200
+     }
+    ],
+    "flow_shift": [
+     "FLOAT",
+     {
+      "tooltip": "ModelSamplingAuraFlow shift. 4 is what Lonecatone uses in front of Krea 2 / Krealism. 0 = do not patch (use the model's own value).",
+      "default": 4.0,
+      "min": 0.0,
+      "max": 100.0,
+      "step": 0.05
+     }
+    ]
+   },
+   "optional": {
+    "negative_prompt": [
+     "STRING",
+     {
+      "tooltip": "Leave empty for Krea 2 (cfg 1 uses a zeroed negative, like Lonecatone's workflow).",
+      "default": "",
+      "multiline": true
+     }
+    ],
+    "lora_rows": [
+     "STRING",
+     {
+      "tooltip": "LC LoRA Loader rows as JSON [{on,lora,strength}]. The APEX LoRA stack edits this.",
+      "default": "[]",
+      "multiline": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE"
+  ],
+  "output_name": [
+   "pipe",
+   "image"
+  ],
+  "display_name": "APEX Canvas \u00b7 Generate"
+ },
+ "ApexFaceFix": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "target": [
+     "STRING",
+     {
+      "tooltip": "What SAM 3 should find. Comma-separate several.",
+      "default": "Face",
+      "multiline": false
+     }
+    ],
+    "sam3_model": [
+     "COMBO",
+     {
+      "display_name": "SAM 3 model",
+      "tooltip": "SAM 3 model that does the finding. Pick the SAM 3.1 download, or use your own sam3.pt / sam3.safetensors in models/sam3.",
+      "default": "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)",
+      "multiselect": false,
+      "options": [
+       "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)"
+      ]
+     }
+    ],
+    "threshold": [
+     "FLOAT",
+     {
+      "default": 0.5,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "grow": [
+     "FLOAT",
+     {
+      "default": 4.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "feather": [
+     "FLOAT",
+     {
+      "tooltip": "Lonecatone: 8-12.",
+      "default": 12.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "blend": [
+     "FLOAT",
+     {
+      "default": 0.95,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "padding": [
+     "INT",
+     {
+      "default": 120,
+      "min": 0,
+      "max": 512,
+      "step": 8
+     }
+    ],
+    "inpaint_resolution": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "denoise": [
+     "FLOAT",
+     {
+      "tooltip": "Low only cleans up what is there; high redraws it. Past a point you get a different face.",
+      "default": 0.15,
+      "min": 0.01,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.1
+     }
+    ],
+    "tone_match": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "tooltip": "This stage's own seed. Change it to re-roll just this stage; earlier stages stay cached.",
+      "default": 1,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "0 = use the detailer steps from Canvas.",
+      "default": 0,
+      "min": 0,
+      "max": 200
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Leave empty to work on the picture inside the pipe."
+     }
+    ],
+    "area_prompt": [
+     "STRING",
+     {
+      "tooltip": "Optional short prompt for the redrawn area. Lonecatone: do NOT write 'detailed skin, pores' - it creates craters.",
+      "default": "natural look",
+      "multiline": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "mask"
+  ],
+  "display_name": "APEX Face Fix"
+ },
+ "ApexEyeFix": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "target": [
+     "STRING",
+     {
+      "tooltip": "What SAM 3 should find. Comma-separate several.",
+      "default": "Eyes",
+      "multiline": false
+     }
+    ],
+    "sam3_model": [
+     "COMBO",
+     {
+      "display_name": "SAM 3 model",
+      "tooltip": "SAM 3 model that does the finding. Pick the SAM 3.1 download, or use your own sam3.pt / sam3.safetensors in models/sam3.",
+      "default": "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)",
+      "multiselect": false,
+      "options": [
+       "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)"
+      ]
+     }
+    ],
+    "threshold": [
+     "FLOAT",
+     {
+      "default": 0.5,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "grow": [
+     "FLOAT",
+     {
+      "default": 4.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "feather": [
+     "FLOAT",
+     {
+      "tooltip": "Lonecatone: 8-12.",
+      "default": 12.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "blend": [
+     "FLOAT",
+     {
+      "default": 0.95,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "padding": [
+     "INT",
+     {
+      "default": 64,
+      "min": 0,
+      "max": 512,
+      "step": 8
+     }
+    ],
+    "inpaint_resolution": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "denoise": [
+     "FLOAT",
+     {
+      "tooltip": "Low only cleans up what is there; high redraws it. Past a point you get a different face.",
+      "default": 0.15,
+      "min": 0.01,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.1
+     }
+    ],
+    "tone_match": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "tooltip": "This stage's own seed. Change it to re-roll just this stage; earlier stages stay cached.",
+      "default": 1,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "0 = use the detailer steps from Canvas.",
+      "default": 0,
+      "min": 0,
+      "max": 200
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Leave empty to work on the picture inside the pipe."
+     }
+    ],
+    "area_prompt": [
+     "STRING",
+     {
+      "tooltip": "Optional short prompt for the redrawn area. Lonecatone: do NOT write 'detailed skin, pores' - it creates craters.",
+      "default": "",
+      "multiline": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "mask"
+  ],
+  "display_name": "APEX Eye Fix"
+ },
+ "ApexHandFix": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "target": [
+     "STRING",
+     {
+      "tooltip": "What SAM 3 should find. Comma-separate several.",
+      "default": "Hands",
+      "multiline": false
+     }
+    ],
+    "sam3_model": [
+     "COMBO",
+     {
+      "display_name": "SAM 3 model",
+      "tooltip": "SAM 3 model that does the finding. Pick the SAM 3.1 download, or use your own sam3.pt / sam3.safetensors in models/sam3.",
+      "default": "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)",
+      "multiselect": false,
+      "options": [
+       "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)"
+      ]
+     }
+    ],
+    "threshold": [
+     "FLOAT",
+     {
+      "default": 0.5,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "grow": [
+     "FLOAT",
+     {
+      "default": 4.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "feather": [
+     "FLOAT",
+     {
+      "tooltip": "Lonecatone: 8-12.",
+      "default": 12.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "blend": [
+     "FLOAT",
+     {
+      "default": 0.9,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "padding": [
+     "INT",
+     {
+      "default": 64,
+      "min": 0,
+      "max": 512,
+      "step": 8
+     }
+    ],
+    "inpaint_resolution": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "denoise": [
+     "FLOAT",
+     {
+      "tooltip": "Low only cleans up what is there; high redraws it. Past a point you get a different face.",
+      "default": 0.3,
+      "min": 0.01,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.1
+     }
+    ],
+    "tone_match": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "tooltip": "This stage's own seed. Change it to re-roll just this stage; earlier stages stay cached.",
+      "default": 1,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "0 = use the detailer steps from Canvas.",
+      "default": 0,
+      "min": 0,
+      "max": 200
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Leave empty to work on the picture inside the pipe."
+     }
+    ],
+    "area_prompt": [
+     "STRING",
+     {
+      "tooltip": "Optional short prompt for the redrawn area. Lonecatone: do NOT write 'detailed skin, pores' - it creates craters.",
+      "default": "",
+      "multiline": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "mask"
+  ],
+  "display_name": "APEX Hand Fix"
+ },
+ "ApexDetailer": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "target": [
+     "STRING",
+     {
+      "tooltip": "What SAM 3 should find. Comma-separate several.",
+      "default": "Hair",
+      "multiline": false
+     }
+    ],
+    "sam3_model": [
+     "COMBO",
+     {
+      "display_name": "SAM 3 model",
+      "tooltip": "SAM 3 model that does the finding. Pick the SAM 3.1 download, or use your own sam3.pt / sam3.safetensors in models/sam3.",
+      "default": "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)",
+      "multiselect": false,
+      "options": [
+       "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)"
+      ]
+     }
+    ],
+    "threshold": [
+     "FLOAT",
+     {
+      "default": 0.5,
+      "min": 0.05,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "grow": [
+     "FLOAT",
+     {
+      "default": 4.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "feather": [
+     "FLOAT",
+     {
+      "tooltip": "Lonecatone: 8-12.",
+      "default": 12.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.5
+     }
+    ],
+    "blend": [
+     "FLOAT",
+     {
+      "default": 0.9,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "padding": [
+     "INT",
+     {
+      "default": 64,
+      "min": 0,
+      "max": 512,
+      "step": 8
+     }
+    ],
+    "inpaint_resolution": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "denoise": [
+     "FLOAT",
+     {
+      "tooltip": "Low only cleans up what is there; high redraws it. Past a point you get a different face.",
+      "default": 0.25,
+      "min": 0.01,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 30.0,
+      "step": 0.1
+     }
+    ],
+    "tone_match": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "tooltip": "This stage's own seed. Change it to re-roll just this stage; earlier stages stay cached.",
+      "default": 1,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "0 = use the detailer steps from Canvas.",
+      "default": 0,
+      "min": 0,
+      "max": 200
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Leave empty to work on the picture inside the pipe."
+     }
+    ],
+    "area_prompt": [
+     "STRING",
+     {
+      "tooltip": "Optional short prompt for the redrawn area. Lonecatone: do NOT write 'detailed skin, pores' - it creates craters.",
+      "default": "",
+      "multiline": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "mask"
+  ],
+  "display_name": "APEX Detailer \u00b7 any target"
+ },
+ "ApexInpaint": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "mask": [
+     "MASK",
+     {
+      "tooltip": "White paints, black keeps. From APEX Mask, the SAM mask or the mask editor."
+     }
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "default": "Describe what should appear inside the masked area, in the context of the whole image.",
+      "multiline": true
+     }
+    ],
+    "lora": [
+     "COMBO",
+     {
+      "display_name": "AnyPaint LoRA",
+      "default": "Krea 2\\Utilities\\krea2_anypaint_rank32.safetensors",
+      "multiselect": false,
+      "options": [
+       "Krea 2\\Utilities\\krea2_anypaint_rank32.safetensors",
+       "Krea 2\\Utilities\\krea2_identity_edit_v2.safetensors"
+      ]
+     }
+    ],
+    "lora_strength": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 24120412,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "Lonecatone: Krea 2 Turbo, 8 steps.",
+      "default": 8,
+      "min": 1,
+      "max": 100
+     }
+    ],
+    "sampler_name": [
+     "COMBO",
+     {
+      "default": "euler",
+      "multiselect": false,
+      "options": [
+       "euler",
+       "euler_cfg_pp",
+       "euler_ancestral",
+       "euler_ancestral_cfg_pp",
+       "heun",
+       "heunpp2",
+       "exp_heun_2_x0",
+       "exp_heun_2_x0_sde",
+       "dpm_2",
+       "dpm_2_ancestral",
+       "lms",
+       "dpm_fast",
+       "dpm_adaptive",
+       "dpmpp_2s_ancestral",
+       "dpmpp_2s_ancestral_cfg_pp",
+       "dpmpp_sde",
+       "dpmpp_sde_gpu",
+       "dpmpp_2m",
+       "dpmpp_2m_cfg_pp",
+       "dpmpp_2m_sde",
+       "dpmpp_2m_sde_gpu",
+       "dpmpp_2m_sde_heun",
+       "dpmpp_2m_sde_heun_gpu",
+       "dpmpp_3m_sde",
+       "dpmpp_3m_sde_gpu",
+       "ddpm",
+       "lcm",
+       "ipndm",
+       "ipndm_v",
+       "deis",
+       "cfgpp_ud10_ab",
+       "res_multistep",
+       "res_multistep_cfg_pp",
+       "res_multistep_ancestral",
+       "res_multistep_ancestral_cfg_pp",
+       "gradient_estimation",
+       "gradient_estimation_cfg_pp",
+       "er_sde",
+       "seeds_2",
+       "seeds_3",
+       "sa_solver",
+       "sa_solver_pece",
+       "ddim",
+       "uni_pc",
+       "uni_pc_bh2"
+      ]
+     }
+    ],
+    "scheduler": [
+     "COMBO",
+     {
+      "default": "simple",
+      "multiselect": false,
+      "options": [
+       "simple",
+       "sgm_uniform",
+       "karras",
+       "exponential",
+       "ddim_uniform",
+       "beta",
+       "normal",
+       "linear_quadratic",
+       "kl_optimal",
+       "beta57",
+       "bong_tangent"
+      ]
+     }
+    ],
+    "crop_to_mask": [
+     "BOOLEAN",
+     {
+      "tooltip": "Lonecatone: ON for inpaint, OFF for outpaint.",
+      "default": true
+     }
+    ],
+    "padding": [
+     "INT",
+     {
+      "default": 128,
+      "min": 0,
+      "max": 2048,
+      "step": 8
+     }
+    ],
+    "inpaint_resolution": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "boundary_px": [
+     "INT",
+     {
+      "default": 32,
+      "min": 0,
+      "max": 128,
+      "step": 4
+     }
+    ],
+    "vlm_reference": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "composite": [
+     "COMBO",
+     {
+      "default": "keep original",
+      "multiselect": false,
+      "options": [
+       "keep original",
+       "raw"
+      ]
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Empty = the picture inside the pipe."
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "mask"
+  ],
+  "display_name": "APEX Inpaint"
+ },
+ "ApexOutpaint": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "left": [
+     "FLOAT",
+     {
+      "tooltip": "Percent of the width.",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 400.0,
+      "step": 1.0
+     }
+    ],
+    "top": [
+     "FLOAT",
+     {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 400.0,
+      "step": 1.0
+     }
+    ],
+    "right": [
+     "FLOAT",
+     {
+      "default": 50.0,
+      "min": 0.0,
+      "max": 400.0,
+      "step": 1.0
+     }
+    ],
+    "bottom": [
+     "FLOAT",
+     {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 400.0,
+      "step": 1.0
+     }
+    ],
+    "aspect": [
+     "COMBO",
+     {
+      "default": "free",
+      "multiselect": false,
+      "options": [
+       "free",
+       "original",
+       "1:1",
+       "4:3",
+       "3:2",
+       "16:9",
+       "3:4",
+       "2:3",
+       "9:16"
+      ]
+     }
+    ],
+    "snap_to": [
+     "COMBO",
+     {
+      "default": "8",
+      "multiselect": false,
+      "options": [
+       "1",
+       "8",
+       "16",
+       "32",
+       "64"
+      ]
+     }
+    ],
+    "max_megapixels": [
+     "FLOAT",
+     {
+      "default": 2.0,
+      "min": 0.0,
+      "max": 64.0,
+      "step": 0.1
+     }
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "default": "Continue the scene naturally beyond the original frame, keeping its subject, style, colors and lighting.",
+      "multiline": true
+     }
+    ],
+    "lora": [
+     "COMBO",
+     {
+      "display_name": "AnyPaint LoRA",
+      "default": "Krea 2\\Utilities\\krea2_anypaint_rank32.safetensors",
+      "multiselect": false,
+      "options": [
+       "Krea 2\\Utilities\\krea2_anypaint_rank32.safetensors",
+       "Krea 2\\Utilities\\krea2_identity_edit_v2.safetensors"
+      ]
+     }
+    ],
+    "lora_strength": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 24120413,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "tooltip": "Lonecatone: Krea 2 Turbo, 8 steps.",
+      "default": 8,
+      "min": 1,
+      "max": 100
+     }
+    ],
+    "sampler_name": [
+     "COMBO",
+     {
+      "default": "euler",
+      "multiselect": false,
+      "options": [
+       "euler",
+       "euler_cfg_pp",
+       "euler_ancestral",
+       "euler_ancestral_cfg_pp",
+       "heun",
+       "heunpp2",
+       "exp_heun_2_x0",
+       "exp_heun_2_x0_sde",
+       "dpm_2",
+       "dpm_2_ancestral",
+       "lms",
+       "dpm_fast",
+       "dpm_adaptive",
+       "dpmpp_2s_ancestral",
+       "dpmpp_2s_ancestral_cfg_pp",
+       "dpmpp_sde",
+       "dpmpp_sde_gpu",
+       "dpmpp_2m",
+       "dpmpp_2m_cfg_pp",
+       "dpmpp_2m_sde",
+       "dpmpp_2m_sde_gpu",
+       "dpmpp_2m_sde_heun",
+       "dpmpp_2m_sde_heun_gpu",
+       "dpmpp_3m_sde",
+       "dpmpp_3m_sde_gpu",
+       "ddpm",
+       "lcm",
+       "ipndm",
+       "ipndm_v",
+       "deis",
+       "cfgpp_ud10_ab",
+       "res_multistep",
+       "res_multistep_cfg_pp",
+       "res_multistep_ancestral",
+       "res_multistep_ancestral_cfg_pp",
+       "gradient_estimation",
+       "gradient_estimation_cfg_pp",
+       "er_sde",
+       "seeds_2",
+       "seeds_3",
+       "sa_solver",
+       "sa_solver_pece",
+       "ddim",
+       "uni_pc",
+       "uni_pc_bh2"
+      ]
+     }
+    ],
+    "scheduler": [
+     "COMBO",
+     {
+      "default": "simple",
+      "multiselect": false,
+      "options": [
+       "simple",
+       "sgm_uniform",
+       "karras",
+       "exponential",
+       "ddim_uniform",
+       "beta",
+       "normal",
+       "linear_quadratic",
+       "kl_optimal",
+       "beta57",
+       "bong_tangent"
+      ]
+     }
+    ],
+    "crop_to_mask": [
+     "BOOLEAN",
+     {
+      "tooltip": "Lonecatone: ON for inpaint, OFF for outpaint.",
+      "default": false
+     }
+    ],
+    "padding": [
+     "INT",
+     {
+      "default": 128,
+      "min": 0,
+      "max": 2048,
+      "step": 8
+     }
+    ],
+    "inpaint_resolution": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "boundary_px": [
+     "INT",
+     {
+      "default": 32,
+      "min": 0,
+      "max": 128,
+      "step": 4
+     }
+    ],
+    "vlm_reference": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "composite": [
+     "COMBO",
+     {
+      "default": "keep original",
+      "multiselect": false,
+      "options": [
+       "keep original",
+       "raw"
+      ]
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Empty = the picture inside the pipe."
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "mask"
+  ],
+  "display_name": "APEX Outpaint"
+ },
+ "ApexIdentityEdit": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "identity_reference": [
+     "IMAGE",
+     {
+      "display_name": "Identity reference"
+     }
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "default": "Replace the masked subject identity while preserving the target pose, framing, lighting, and background.",
+      "multiline": true
+     }
+    ],
+    "edit_lora": [
+     "COMBO",
+     {
+      "default": "krea2_identity_edit_v2_r64.safetensors",
+      "multiselect": false,
+      "options": [
+       "krea2\\krea2_identity_edit_v1_2_r64.safetensors",
+       "krea2_identity_edit_v1_2_r64.safetensors",
+       "krea2_identity_edit_v2_r64.safetensors"
+      ]
+     }
+    ],
+    "edit_lora_strength": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+     }
+    ],
+    "identity_strength": [
+     "FLOAT",
+     {
+      "default": 4.0,
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.1
+     }
+    ],
+    "scene_strength": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.1
+     }
+    ],
+    "fit_mode": [
+     "COMBO",
+     {
+      "default": "fit",
+      "multiselect": false,
+      "options": [
+       "fit",
+       "crop (legacy)"
+      ]
+     }
+    ],
+    "ref_position": [
+     "COMBO",
+     {
+      "default": "aligned (trained)",
+      "multiselect": false,
+      "options": [
+       "aligned (trained)",
+       "beside (right of target)",
+       "bag of features"
+      ]
+     }
+    ],
+    "ref_position_a": [
+     "COMBO",
+     {
+      "default": "aligned (trained)",
+      "multiselect": false,
+      "options": [
+       "aligned (trained)",
+       "beside (right of target)",
+       "bag of features"
+      ]
+     }
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 768,
+      "min": 256,
+      "max": 2048,
+      "step": 16
+     }
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 1024,
+      "min": 256,
+      "max": 2048,
+      "step": 16
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 24120414,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "default": 10,
+      "min": 1,
+      "max": 100
+     }
+    ],
+    "detailer_steps": [
+     "INT",
+     {
+      "default": 4,
+      "min": 1,
+      "max": 100
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.1
+     }
+    ],
+    "sampler_name": [
+     "COMBO",
+     {
+      "default": "euler",
+      "multiselect": false,
+      "options": [
+       "euler",
+       "euler_cfg_pp",
+       "euler_ancestral",
+       "euler_ancestral_cfg_pp",
+       "heun",
+       "heunpp2",
+       "exp_heun_2_x0",
+       "exp_heun_2_x0_sde",
+       "dpm_2",
+       "dpm_2_ancestral",
+       "lms",
+       "dpm_fast",
+       "dpm_adaptive",
+       "dpmpp_2s_ancestral",
+       "dpmpp_2s_ancestral_cfg_pp",
+       "dpmpp_sde",
+       "dpmpp_sde_gpu",
+       "dpmpp_2m",
+       "dpmpp_2m_cfg_pp",
+       "dpmpp_2m_sde",
+       "dpmpp_2m_sde_gpu",
+       "dpmpp_2m_sde_heun",
+       "dpmpp_2m_sde_heun_gpu",
+       "dpmpp_3m_sde",
+       "dpmpp_3m_sde_gpu",
+       "ddpm",
+       "lcm",
+       "ipndm",
+       "ipndm_v",
+       "deis",
+       "cfgpp_ud10_ab",
+       "res_multistep",
+       "res_multistep_cfg_pp",
+       "res_multistep_ancestral",
+       "res_multistep_ancestral_cfg_pp",
+       "gradient_estimation",
+       "gradient_estimation_cfg_pp",
+       "er_sde",
+       "seeds_2",
+       "seeds_3",
+       "sa_solver",
+       "sa_solver_pece",
+       "ddim",
+       "uni_pc",
+       "uni_pc_bh2"
+      ]
+     }
+    ],
+    "scheduler": [
+     "COMBO",
+     {
+      "default": "normal",
+      "multiselect": false,
+      "options": [
+       "simple",
+       "sgm_uniform",
+       "karras",
+       "exponential",
+       "ddim_uniform",
+       "beta",
+       "normal",
+       "linear_quadratic",
+       "kl_optimal",
+       "beta57",
+       "bong_tangent"
+      ]
+     }
+    ],
+    "speed_boost": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "grounding_px": [
+     "INT",
+     {
+      "default": 768,
+      "min": 0,
+      "max": 4096,
+      "step": 64
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "display_name": "Target image",
+      "tooltip": "Optional. Empty = the picture inside the pipe."
+     }
+    ],
+    "lora_rows": [
+     "STRING",
+     {
+      "default": "[]",
+      "multiline": true
+     }
+    ],
+    "system_prompt": [
+     "STRING",
+     {
+      "default": "",
+      "multiline": true
+     }
+    ],
+    "ref_boost_mask": [
+     "MASK",
+     {
+      "display_name": "Identity focus mask"
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE"
+  ],
+  "output_name": [
+   "pipe",
+   "image"
+  ],
+  "display_name": "APEX Identity Edit \u00b7 Head Swap"
+ },
+ "ApexMask": {
+  "input": {
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "default": "person",
+      "multiline": true
+     }
+    ],
+    "engine": [
+     "COMBO",
+     {
+      "default": "sam3",
+      "multiselect": false,
+      "options": [
+       "sam3"
+      ]
+     }
+    ],
+    "sam3_model": [
+     "COMBO",
+     {
+      "default": "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)",
+      "multiselect": false,
+      "options": [
+       "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)"
+      ]
+     }
+    ],
+    "sam3_threshold": [
+     "FLOAT",
+     {
+      "default": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "max_objects": [
+     "INT",
+     {
+      "default": 10,
+      "min": 0,
+      "max": 64
+     }
+    ],
+    "refine": [
+     "COMBO",
+     {
+      "default": "none",
+      "multiselect": false,
+      "options": [
+       "none",
+       "guided_filter"
+      ]
+     }
+    ],
+    "edge_erode": [
+     "FLOAT",
+     {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1024.0,
+      "step": 0.5
+     }
+    ],
+    "edge_dilate": [
+     "FLOAT",
+     {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1024.0,
+      "step": 0.5
+     }
+    ],
+    "black_point": [
+     "FLOAT",
+     {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 0.999,
+      "step": 0.001
+     }
+    ],
+    "white_point": [
+     "FLOAT",
+     {
+      "default": 1.0,
+      "min": 0.001,
+      "max": 1.0,
+      "step": 0.001
+     }
+    ],
+    "max_megapixels": [
+     "FLOAT",
+     {
+      "default": 2.0,
+      "min": 0.25,
+      "max": 16.0,
+      "step": 0.1
+     }
+    ],
+    "preview_view": [
+     "COMBO",
+     {
+      "default": "mask",
+      "multiselect": false,
+      "options": [
+       "mask",
+       "cutout",
+       "trimap"
+      ]
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE",
+   "MASK",
+   "MASK"
+  ],
+  "output_name": [
+   "cutout",
+   "mask",
+   "raw_mask"
+  ],
+  "display_name": "APEX Mask \u00b7 SAM 3"
+ },
+ "ApexUpscale": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "upscale_by": [
+     "COMBO",
+     {
+      "tooltip": "Final size. 1.25x to 4x are one pass: smaller is lighter (1.5x is about a third faster than 2x). 6x and 8x run two passes (3x + 2x, 4x + 2x): one big pass breaks the skin up into patches.",
+      "default": "2x",
+      "multiselect": false,
+      "options": [
+       "1.25x",
+       "1.5x",
+       "1.75x",
+       "2x",
+       "3x",
+       "4x",
+       "6x (3x + 2x)",
+       "8x (4x + 2x)"
+      ]
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 42,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ],
+    "color_alignment": [
+     "COMBO",
+     {
+      "tooltip": "Keeps the result's colours on the input's. wavelet = best match.",
+      "default": "wavelet",
+      "multiselect": false,
+      "options": [
+       "wavelet",
+       "adain",
+       "none"
+      ]
+     }
+    ],
+    "tile_size": [
+     "INT",
+     {
+      "default": 512,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ],
+    "vae_tile_size": [
+     "INT",
+     {
+      "default": 512,
+      "min": 256,
+      "max": 2048,
+      "step": 64
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Empty = the picture inside the pipe."
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE",
+   "MASK"
+  ],
+  "output_name": [
+   "pipe",
+   "image",
+   "protected"
+  ],
+  "display_name": "APEX Upscale \u00b7 VOSR2"
+ },
+ "ApexReview": {
+  "input": {
+   "required": {
+    "pipe": [
+     "LC_PIPE",
+     {}
+    ],
+    "approved": [
+     "BOOLEAN",
+     {
+      "tooltip": "Off = hold here. On = continue.",
+      "default": false
+     }
+    ]
+   },
+   "optional": {
+    "image": [
+     "IMAGE",
+     {
+      "tooltip": "Optional. Leave empty to pass along the picture inside the pipe."
+     }
+    ]
+   }
+  },
+  "output": [
+   "LC_PIPE",
+   "IMAGE"
+  ],
+  "output_name": [
+   "pipe",
+   "image"
+  ],
+  "display_name": "APEX Checkpoint \u00b7 Hold / Continue"
+ },
+ "ApexPreview": {
+  "input": {
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ],
+  "output_name": [
+   "image"
+  ],
+  "display_name": "APEX Preview"
+ },
+ "ApexSave": {
+  "input": {
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "filename": [
+     "STRING",
+     {
+      "tooltip": "File name stem. Lonecatone's tokens work: %model %seed %steps %cfg %sampler %scheduler %denoise %width %height",
+      "default": "APEX_%seed",
+      "multiline": false
+     }
+    ],
+    "folder": [
+     "STRING",
+     {
+      "tooltip": "Sub-folder inside ComfyUI's output folder. Empty = output root.",
+      "default": "APEX",
+      "multiline": false
+     }
+    ],
+    "format": [
+     "COMBO",
+     {
+      "tooltip": "PNG keeps workflow + CivitAI text chunks. JPEG/WebP only get a short comment.",
+      "default": "png",
+      "multiselect": false,
+      "options": [
+       "png",
+       "jpeg",
+       "webp"
+      ]
+     }
+    ],
+    "quality": [
+     "INT",
+     {
+      "tooltip": "JPEG / WebP only.",
+      "default": 95,
+      "min": 1,
+      "max": 100
+     }
+    ],
+    "embed_workflow": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ],
+    "embed_civitai": [
+     "BOOLEAN",
+     {
+      "tooltip": "Write the Civitai-style parameters block.",
+      "default": true
+     }
+    ],
+    "hash_resources": [
+     "BOOLEAN",
+     {
+      "tooltip": "Hash models/LoRAs into the metadata (slow on first save of big models).",
+      "default": false
+     }
+    ]
+   },
+   "optional": {
+    "pipe": [
+     "LC_PIPE",
+     {
+      "tooltip": "Optional. Wire the pipe so the file records prompt, seed, steps, cfg, sampler."
+     }
+    ]
+   },
+   "hidden": {
+    "prompt": [
+     "PROMPT"
+    ],
+    "extra_pnginfo": [
+     "EXTRA_PNGINFO"
+    ]
+   }
+  },
+  "output": [
+   "IMAGE",
+   "STRING"
+  ],
+  "output_name": [
+   "image",
+   "saved_as"
+  ],
+  "display_name": "APEX Save"
+ },
+ "ApexVisionPrompt": {
+  "input": {
+   "required": {
+    "prompt_text": [
+     "STRING",
+     {
+      "default": "",
+      "multiline": true
+     }
+    ],
+    "preset": [
+     "COMBO",
+     {
+      "default": "Enhance",
+      "multiselect": false,
+      "options": [
+       "Custom",
+       "Enhance",
+       "Refine",
+       "Creative Rewrite",
+       "Detailed Visual",
+       "Pose from Picture",
+       "Flux 3 Text to Image",
+       "Flux 3 Edit",
+       "Flux 3 Layout (boxes)",
+       "Flux 3 Edit (boxes)",
+       "Character Anchor"
+      ]
+     }
+    ],
+    "style_tag": [
+     "COMBO",
+     {
+      "default": "Noir",
+      "multiselect": false,
+      "options": [
+       "None",
+       "Realistic",
+       "Human After All",
+       "Anime",
+       "Cartoon",
+       "Cinematic",
+       "Hentai",
+       "Fantasy",
+       "B&W",
+       "Noir",
+       "Cyberpunk",
+       "Illustration",
+       "NSFW"
+      ]
+     }
+    ],
+    "model_name": [
+     "COMBO",
+     {
+      "default": "UNAVAILABLE \u00b7 no local Vision GGUF + mmproj pair",
+      "multiselect": false,
+      "options": [
+       "UNAVAILABLE \u00b7 no local Vision GGUF + mmproj pair"
+      ]
+     }
+    ],
+    "device": [
+     "COMBO",
+     {
+      "default": "auto",
+      "multiselect": false,
+      "options": [
+       "auto",
+       "cuda",
+       "cpu"
+      ]
+     }
+    ],
+    "n_gpu_layers": [
+     "INT",
+     {
+      "default": -1,
+      "min": -1,
+      "max": 999
+     }
+    ],
+    "n_ctx": [
+     "INT",
+     {
+      "default": 8192,
+      "min": 4096,
+      "max": 32768,
+      "step": 4096
+     }
+    ],
+    "n_batch": [
+     "INT",
+     {
+      "default": 512,
+      "min": 32,
+      "max": 4096,
+      "step": 32
+     }
+    ],
+    "max_tokens": [
+     "INT",
+     {
+      "default": 512,
+      "min": 32,
+      "max": 4096,
+      "step": 32
+     }
+    ],
+    "temperature": [
+     "FLOAT",
+     {
+      "default": 0.7,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+     }
+    ],
+    "top_p": [
+     "FLOAT",
+     {
+      "default": 0.9,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 24120416,
+      "min": 0,
+      "max": 18446744073709551615,
+      "control_after_generate": true
+     }
+    ]
+   },
+   "optional": {
+    "image_1": [
+     "IMAGE",
+     {
+      "display_name": "Reference image 1"
+     }
+    ],
+    "image_2": [
+     "IMAGE",
+     {
+      "display_name": "Reference image 2"
+     }
+    ],
+    "custom_system_prompt": [
+     "STRING",
+     {
+      "default": "",
+      "multiline": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "STRING"
+  ],
+  "output_name": [
+   "text"
+  ],
+  "display_name": "APEX Vision \u00b7 Prompt Assist"
+ }
+}

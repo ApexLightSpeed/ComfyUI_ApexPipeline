@@ -1,0 +1,76 @@
+/* APEX ATELIER — design tokens.
+   One material system for every surface: midnight graphite plates, aurum
+   (champagne gold) as the single accent metal, warm ivory ink.
+   Scoped to .apx-surface / .apx-portal; never touches host tokens. */
+
+.apx-surface,
+.apx-portal {
+  /* ---- surfaces: cold graphite, faintly indigo ---- */
+  --apx-void: #05060a;
+  --apx-bg0: #07080c;
+  --apx-bg1: #0a0c11;
+  --apx-bg2: #0e1117;
+  --apx-plate0: #0b0e14;
+  --apx-plate1: #0f131a;
+  --apx-plate2: #141924;
+  --apx-well: #06070a;
+  --apx-raised: #171d28;
+
+  /* ---- aurum: the Apex accent metal (never random hues) ---- */
+  --apx-gold: #cda55f;
+  --apx-gold-hi: #efdcab;
+  --apx-gold-dim: #9a7c45;
+  --apx-gold-deep: #6d5730;
+  --apx-gold-veil: rgba(205, 165, 95, 0.13);
+  --apx-gold-line: rgba(205, 165, 95, 0.28);
+  --apx-gold-faint: rgba(205, 165, 95, 0.12);
+  --apx-gold-fill: linear-gradient(135deg, #f2e1ad 0%, #cda55f 46%, #9c7c3e 100%);
+  --apx-gold-sheen: linear-gradient(105deg, transparent 30%, rgba(255, 240, 200, 0.35) 48%, transparent 62%);
+
+  /* ---- ink: warm ivory ---- */
+  --apx-ink: #efe9db;
+  --apx-ink-dim: #c2baa9;
+  --apx-ink-faint: #8b8574;
+  --apx-ink-ghost: #615c4f;
+
+  /* ---- semantic state (desaturated, consistent everywhere) ---- */
+  --apx-warn: #cf7f66;
+  --apx-warn-veil: rgba(207, 127, 102, 0.12);
+  --apx-warn-line: rgba(207, 127, 102, 0.42);
+  --apx-ok: #92b69d;
+  --apx-ok-veil: rgba(146, 182, 157, 0.12);
+
+  /* ---- hairlines ---- */
+  --apx-hair: rgba(238, 231, 216, 0.075);
+  --apx-hair-strong: rgba(238, 231, 216, 0.14);
+  --apx-hair-gold: rgba(205, 165, 95, 0.22);
+
+  /* ---- elevation / light ---- */
+  --apx-ring: 0 0 0 1px rgba(205, 165, 95, 0.32);
+  --apx-spill: 0 0 26px rgba(205, 165, 95, 0.10);
+  --apx-inner: inset 0 1px 0 rgba(255, 243, 214, 0.05);
+  --apx-plate-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  --apx-active-glow: 0 0 12px rgba(205, 165, 95, 0.18);
+
+  /* ---- geometry ---- */
+  --apx-r-sm: 5px;
+  --apx-r-md: 8px;
+  --apx-r-lg: 12px;
+
+  /* ---- type ---- */
+  --apx-display: "Playfair Display", Didot, "Bodoni MT", Georgia, "Times New Roman", serif;
+  --apx-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --apx-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+
+  /* ---- motion ---- */
+  --apx-t: 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apx-surface,
+  .apx-portal {
+    --apx-t: 0ms;
+  }
+}

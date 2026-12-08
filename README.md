@@ -1,0 +1,302 @@
+<div align="center">
+
+<img src="docs/img/banner.png" alt="APEX" width="100%">
+
+<br>
+
+![License: MIT](https://img.shields.io/badge/license-MIT-c9a65c?labelColor=0b0b10)
+![ComfyUI custom nodes](https://img.shields.io/badge/ComfyUI-custom%20nodes-7c6ad6?labelColor=0b0b10)
+![Krea 2](https://img.shields.io/badge/model-Krea%202-c9a65c?labelColor=0b0b10)
+![Built on LC123](https://img.shields.io/badge/built%20on-Lonecatone's%20nodes-7c6ad6?labelColor=0b0b10)
+
+**Generate, fix, inpaint, upscale. Stop at any step, redo just that step, keep going.**
+
+[Install](#install) · [What's inside](#whats-inside) · [The iterate loop](#the-iterate-loop) · [Credits](#credits)
+
+</div>
+
+<br>
+
+APEX is a dark, tidy interface for making images with Krea 2 in ComfyUI. You generate on one card, then fix faces, eyes and hands, inpaint, outpaint or upscale on the cards that follow. Every step has a before/after slider. If you don't like what Face Fix did, re-roll that one step. Everything before it stays exactly as it was.
+
+> [!IMPORTANT]
+> **APEX stands on Lonecatone's work.** There is no new image engine in here. Every APEX node expands into [Lonecatone's](https://github.com/lonecatone23) real nodes, wired the way his own reference workflows wire them, so his speed and his quality are what you get. APEX adds the interface, the step-by-step flow, a prompt library and a rating gallery. If APEX is useful to you, go and star his repos: [ComfyUI_LC123_nodes](https://github.com/lonecatone23/ComfyUI_LC123_nodes) and [ComfyUI_LC_MaskMaker_nodes](https://github.com/lonecatone23/ComfyUI_LC_MaskMaker_nodes).
+
+<br>
+
+## What you get
+
+| You want to | In APEX |
+|---|---|
+| Generate | **Canvas**: prompt, size, seed, sampler and a LoRA stack with any number of rows, each one switchable |
+| See what a fix changed | A draggable before/after slider on every fix, edit and upscale card |
+| Stop, redo one step, carry on | **Pause after this step** and **Re-roll this stage** on each card, plus **Checkpoint** nodes between stages |
+| Fix faces, eyes, hands | **Face Fix**, **Eye Fix**, **Hand Fix**, and a **Detailer** for anything you can name ("teeth", "jewelry") |
+| Inpaint, outpaint, upscale | **Inpaint**, **Outpaint** and **Upscale** (the upscale protects areas you just redrew) |
+| Keep your prompts | A prompt library with folders, tags, favourites and search. Open it with **Alt+L** |
+| Rate your images | A gallery with stars, pick/reject, notes, collections, a **Duel** mode that ranks by Elo, and **Insights** on which model, sampler or LoRA earns your best scores |
+
+<br>
+
+## Install
+
+You need [ComfyUI](https://github.com/comfyanonymous/ComfyUI) with Krea 2 support and [git](https://git-scm.com/downloads). Open a terminal and run this from your ComfyUI folder:
+
+```bash
+cd custom_nodes
+git clone https://github.com/lonecatone23/ComfyUI_LC123_nodes
+git clone https://github.com/lonecatone23/ComfyUI_LC_MaskMaker_nodes
+git clone https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline zz_apex_pipeline
+```
+
+Then restart ComfyUI and hard-refresh the browser (Ctrl+F5).
+
+> [!NOTE]
+> Keep the folder name **`zz_apex_pipeline`** exactly as written above. APEX reads Lonecatone's model lists when ComfyUI starts, so it needs to load after his packs, and the `zz_` in the name makes sure it does. If you already have the two Lonecatone packs, skip those two lines.
+
+<details>
+<summary><b>Already installed something called APEX or Apex Pipeline?</b></summary>
+
+<br>
+
+Remove the old folder from `custom_nodes` first (`apex_workflow`, `ApexProduct`, `apex_pipeline`, `ComfyUI_ApexPipeline`, anything like that). Two copies register the same node names and ComfyUI will get confused.
+
+This is a different pack from the earlier four-node Apex Pipeline. Workflows saved with the old one won't load here, so start from the ones in this repo.
+
+</details>
+
+<details>
+<summary><b>Optional extras</b></summary>
+
+<br>
+
+```bash
+cd custom_nodes
+git clone https://github.com/lbouaraba/comfyui-krea2edit
+git clone https://github.com/lonecatone23/ComfyUI_LC_Vision_nodes
+git clone https://github.com/lonecatone23/comfyUI-BlackwellAttentionFix
+```
+
+| Pack | What it adds |
+|---|---|
+| `comfyui-krea2edit` | **Identity Edit / Head Swap** |
+| `ComfyUI_LC_Vision_nodes` | **Vision Prompt**. It also needs a local LC Vision GGUF and its mmproj file |
+| `comfyUI-BlackwellAttentionFix` | Stops an xformers crash in Identity Edit on RTX 50-series cards |
+
+If any of these ships a `requirements.txt`, install it into the same Python environment ComfyUI uses. Restart ComfyUI afterwards.
+
+</details>
+
+<details>
+<summary><b>Updating</b></summary>
+
+<br>
+
+```bash
+cd custom_nodes/zz_apex_pipeline
+git pull
+```
+
+Restart ComfyUI and hard-refresh. Keep `ComfyUI_LC123_nodes` up to date too. APEX was built against version 1.58.x.
+
+</details>
+
+<details>
+<summary><b>ComfyUI Manager / Registry</b></summary>
+
+<br>
+
+APEX is being submitted to the ComfyUI Registry as `apex-pipeline`. Once it's approved you'll be able to install it from ComfyUI Manager or with:
+
+```bash
+comfy node install apex-pipeline
+```
+
+Until then, use the git commands above. If you install through Manager and your model dropdowns come up empty, restart ComfyUI once more. If they stay empty, use the git install instead and [open an issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) so I can fix the load order.
+
+</details>
+
+<details>
+<summary><b>Your first run</b></summary>
+
+<br>
+
+1. Drag **`APEX_Full_Workflow.json`** onto ComfyUI. You'll find it in `custom_nodes/zz_apex_pipeline/workflows/`. If you just want to generate, `APEX_Generate.json` is the small one.
+2. In **APEX Studio**, pick your own model, text encoder and VAE. The shipped workflows remember the Krea 2 Turbo file names from the machine they were built on, so yours may not match.
+3. The fix nodes need a **SAM 3** file. Pick it in the "SAM 3 model" box.
+4. Write a prompt in **Canvas** and press **Generate**. When you like the picture, press the padlock to lock its seed.
+
+Your library data (ratings, prompts, collections, thumbnails) lives in `ComfyUI/user/default/apex/`. Your images are never moved or copied.
+
+</details>
+
+<br>
+
+## The iterate loop
+
+This is the whole idea behind APEX.
+
+1. Press **Generate** on Canvas. When you like the picture, lock the seed with the padlock.
+2. On a fix card, say Face Fix, switch on **Pause after this step**, then press **Re-roll this stage**. Only that stage runs, and Studio and Canvas stay cached. Look at the slider. Repeat until it's right.
+3. Switch Pause off and press **Run**. The run carries on down the chain.
+
+The stage buttons keep your current picture on their own, because they lock Canvas to the seed of its last run.
+
+<br>
+
+## What's inside
+
+<details>
+<summary><b>The 16 nodes</b></summary>
+
+<br>
+
+| Group | Node | What it does |
+|---|---|---|
+| Studio | **APEX Studio · Models** | Loads your model, text encoder and VAE, and sets the speed profile |
+| | **APEX Image In · Existing picture** | Brings any image into the chain so you can fix a picture you already have |
+| | **APEX Vision · Prompt Assist** | Optional help writing a prompt from reference images |
+| Canvas | **APEX Canvas · Generate** | Prompt, size, seed, sampler, style presets and the LoRA stack |
+| | **APEX Mask · SAM 3** | Makes a mask from a word, like "hair" |
+| Fix | **APEX Face Fix** | Finds faces with SAM 3 and redraws them gently |
+| | **APEX Eye Fix** | Finds eyes and cleans them up |
+| | **APEX Hand Fix** | Finds hands and redraws them. Hands usually need a higher denoise than faces |
+| | **APEX Detailer · any target** | Type anything SAM 3 understands and redraw only that |
+| Edit | **APEX Inpaint** | Repaint a masked area (uses Krea 2 AnyPaint) |
+| | **APEX Outpaint** | Extend the picture past its edges |
+| | **APEX Identity Edit · Head Swap** | Identity-preserving edits. Needs `comfyui-krea2edit` |
+| Finish | **APEX Upscale · VOSR2** | Upscales and protects the areas you redrew |
+| | **APEX Checkpoint · Hold / Continue** | Pause or carry on between stages without re-running them |
+| | **APEX Preview** | Look at the current image |
+| | **APEX Save** | Saves a PNG with your workflow and Civitai-style metadata |
+
+</details>
+
+<details>
+<summary><b>The 7 workflows</b></summary>
+
+<br>
+
+They're in the `workflows/` folder. Drag one onto ComfyUI.
+
+| File | Use it to |
+|---|---|
+| `APEX_Generate.json` | Just generate and save. Three nodes |
+| `APEX_Full_Workflow.json` | Generate, then Face, Eye and Hand Fix, upscale and save, with a checkpoint after each stage. Hand Fix is bypassed by default (Ctrl+B to turn it on) |
+| `APEX_Fix_Existing_Image.json` | Load a picture you already have and fix its faces, eyes and hands. Hand Fix and Upscale start bypassed |
+| `APEX_Inpaint.json` | Right-click Load Image, open the MaskEditor, paint what to change (white is repainted), then describe it |
+| `APEX_Outpaint.json` | Extend an image |
+| `APEX_Identity_Edit.json` | Identity Edit / head swap |
+| `APEX_Upscale.json` | Upscale an existing image |
+
+</details>
+
+<details>
+<summary><b>The library and gallery</b></summary>
+
+<br>
+
+Press **Alt+L**, or use the star tab in ComfyUI's sidebar.
+
+- **Prompts:** folders, tags, favourites, search, import and export, and a one-click "use in Canvas".
+- **Gallery:** stars, pick/reject, tags, notes and collections.
+- **Duel:** two images, pick the better one, and APEX ranks everything with Elo.
+- **Insights:** which model, sampler or LoRA earns your best scores.
+
+Saved images show up after your first save with APEX Save.
+
+</details>
+
+<details>
+<summary><b>Models and licenses</b></summary>
+
+<br>
+
+APEX bundles no model weights and downloads nothing. You install the models, and each one keeps its own license.
+
+| Model | License |
+|---|---|
+| Krea 2 Raw / Turbo | Krea 2 Community License (commercial-use conditions apply) |
+| Krea 2 AnyPaint LoRA | Krea 2 Community License |
+| Krea 2 Identity Edit LoRA | Krea 2 Community License |
+| Qwen3-VL text encoder | Apache-2.0 |
+| VOSR 2.0 upscaler | Apache-2.0 |
+| SAM 3 / 3.1 | SAM License |
+
+APEX's own code, interface and artwork are MIT. Copies of the model licenses are in [`docs/licenses/`](docs/licenses), and the full list is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+The model pickers list only files that are actually installed, and you can browse into folders. Lonecatone's own built-in options (like "Recommended") sit behind a small **Show built-in options** toggle. Leave that off unless you want his optimizer to fetch a file for you.
+
+</details>
+
+<details>
+<summary><b>Something's not working</b></summary>
+
+<br>
+
+**Nodes show up red or "missing".** Install `ComfyUI_LC123_nodes` and `ComfyUI_LC_MaskMaker_nodes`, then restart ComfyUI. The startup log shows what loaded. Look for lines starting with `[APEX]`.
+
+**The model dropdowns are empty.** APEX has to load after Lonecatone's packs. Check the folder is named `zz_apex_pipeline`, then restart ComfyUI fully. A browser refresh isn't enough.
+
+**Two copies of APEX.** Delete the older one. See the note under Install.
+
+**No before/after slider after a run.** The slider relies on Lonecatone's compare node reporting its two images. Open an issue with a screenshot.
+
+**A small thumbnail still shows under a card.** Check the browser console for `[Apex]` errors and open an issue with a screenshot. It's meant to be hidden in both the classic and Nodes 2.0 interfaces.
+
+**Crash in Identity Edit on an RTX 50-series card.** Install `comfyUI-BlackwellAttentionFix` from the optional extras.
+
+**A LoRA seems to do nothing.** The console prints one line per LoRA each run (`APPLIED`, `OFF` or `MISSING`). A renamed or deleted file stops the run and names the file.
+
+When you report a problem, include your ComfyUI version and the whole console traceback. Please leave out API keys and tokens.
+
+</details>
+
+<details>
+<summary><b>How much of this has been tested</b></summary>
+
+<br>
+
+APEX is new, so here's the honest picture. Checked so far, without a GPU:
+
+- Every call APEX makes into Lonecatone's nodes was checked against their schemas (LC123 1.58.1, MaskMaker 0.29.26, Vision 1.6.46): input names, required inputs, combo values, number ranges, output slots and socket types.
+- All seven workflows were checked for links, slots, types and widget order.
+- The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) has tests.
+- The interface was rendered in a headless browser with no console errors.
+
+Still being tested on a real GPU: full generations, the Canvas defaults (12 steps, 9 detailer steps, flow shift 4), Pause and Re-roll on a live run, Upscale, Inpaint, Outpaint, Identity Edit and the Nodes 2.0 interface. If something misbehaves, an [issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) with the console log helps a lot.
+
+</details>
+
+<br>
+
+## A small request
+
+Images saved with **APEX Save** (PNG, with *Embed workflow* on) carry the APEX workflow's Civitai reference, so Civitai can list it under *Resources used*. Please leave it in. JPEG and WebP can't carry a workflow, so they don't credit it.
+
+<br>
+
+## Credits
+
+APEX wouldn't exist without these people, and none of their code is copied here. It's all called through their own nodes.
+
+| | Project | What APEX uses it for |
+|---|---|---|
+| **Lonecatone** ([lonecatone23](https://github.com/lonecatone23)) | [ComfyUI_LC123_nodes](https://github.com/lonecatone23/ComfyUI_LC123_nodes) | The model optimizer, the Speed Boost sampler, pipes, LoRA loader, before/after compare, and the metadata-aware image save |
+| | [ComfyUI_LC_MaskMaker_nodes](https://github.com/lonecatone23/ComfyUI_LC_MaskMaker_nodes) | SAM 3 detailing, AnyPaint inpaint, outpaint and the VOSR2 upscaler |
+| | [ComfyUI_LC_Vision_nodes](https://github.com/lonecatone23/ComfyUI_LC_Vision_nodes) | Vision Prompt (optional) |
+| | [comfyUI-BlackwellAttentionFix](https://github.com/lonecatone23/comfyUI-BlackwellAttentionFix) | Keeps Identity Edit stable on RTX 50-series (optional) |
+| **lbouaraba** | [comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) | Identity Edit / Head Swap (optional, Apache-2.0) |
+
+And thanks to [Krea AI](https://www.krea.ai) for Krea 2, [Comfy Org](https://github.com/comfyanonymous/ComfyUI) for ComfyUI, Alibaba for Qwen3-VL, and Meta for SAM 3.
+
+<br>
+
+## License
+
+APEX is MIT licensed. See [LICENSE](LICENSE). Lonecatone's packs, the model files and everything else listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) keep their own licenses.
+
+<div align="center">
+<br>
+<sub>Made by ApexLightSpeed</sub>
+</div>

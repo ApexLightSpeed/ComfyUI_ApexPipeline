@@ -1,0 +1,23 @@
+[project]
+name = "apex-pipeline"
+version = "3.0.0"
+description = "APEX: a dark, review-as-you-go interface for Krea 2 in ComfyUI. Generate, fix faces, eyes and hands, inpaint, outpaint, upscale, and keep a rated library. Built on Lonecatone's nodes."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "ApexLightSpeed" }]
+keywords = ["comfyui", "custom-nodes", "krea2", "lora", "inpaint", "upscale", "gallery"]
+classifiers = [
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline"
+Issues = "https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues"
+
+[tool.comfy]
+PublisherId = "apexlightspeed"
+DisplayName = "APEX"
+requires-comfyui = ">=0.26.0"

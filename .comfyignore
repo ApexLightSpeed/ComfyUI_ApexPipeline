@@ -1,0 +1,6 @@
+.git/
+.github/
+dev/
+__pycache__/
+*.py[cod]
+*.log

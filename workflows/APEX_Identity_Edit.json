@@ -1,0 +1,1184 @@
+{
+  "id": "apex-apex_identity_edit",
+  "revision": 0,
+  "last_node_id": 8,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        360,
+        1200
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "color": "#2e2513",
+      "bgcolor": "#3a2f18"
+    },
+    {
+      "id": 2,
+      "type": "ApexStudio",
+      "pos": [
+        920,
+        0
+      ],
+      "size": [
+        500,
+        1200
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "base_model",
+          "name": "base_model",
+          "type": "COMBO",
+          "widget": {
+            "name": "base_model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "goal",
+          "name": "goal",
+          "type": "COMBO",
+          "widget": {
+            "name": "goal"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model_file",
+          "name": "model_file",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_file"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "text_encoder",
+          "name": "text_encoder",
+          "type": "COMBO",
+          "widget": {
+            "name": "text_encoder"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "speed_ups",
+          "name": "speed_ups",
+          "type": "COMBO",
+          "widget": {
+            "name": "speed_ups"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "attention",
+          "name": "attention",
+          "type": "COMBO",
+          "widget": {
+            "name": "attention"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fp16_accumulation",
+          "name": "fp16_accumulation",
+          "type": "COMBO",
+          "widget": {
+            "name": "fp16_accumulation"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "step_cache",
+          "name": "step_cache",
+          "type": "COMBO",
+          "widget": {
+            "name": "step_cache"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "torch_compile",
+          "name": "torch_compile",
+          "type": "COMBO",
+          "widget": {
+            "name": "torch_compile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "qwen21_cache",
+          "name": "qwen21_cache",
+          "type": "COMBO",
+          "widget": {
+            "name": "qwen21_cache"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clip_type",
+          "name": "clip_type",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_type"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "spectrum",
+          "name": "spectrum",
+          "type": "COMBO",
+          "widget": {
+            "name": "spectrum"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "localized_name": "summary",
+          "name": "summary",
+          "type": "STRING",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ApexStudio",
+        "cnr_id": "apex-pipeline",
+        "ver": "3.0.0"
+      },
+      "widgets_values": [
+        "Krea 2 (Turbo)",
+        "Optimal",
+        "krea2_turbo_anime_fp8_e4m3.safetensors",
+        "Huihui-Qwen3-VL-4B-Instruct-abliterated-fp8_scaled.safetensors",
+        "qwen_image_vae.safetensors",
+        "Auto",
+        "auto",
+        "auto",
+        "auto",
+        "off",
+        "auto",
+        "krea2",
+        "auto"
+      ],
+      "color": "#2e2513",
+      "bgcolor": "#3a2f18"
+    },
+    {
+      "id": 3,
+      "type": "ApexImageIn",
+      "pos": [
+        1520,
+        0
+      ],
+      "size": [
+        500,
+        1200
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "link": 1
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 2
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "detailer_steps",
+          "name": "detailer_steps",
+          "type": "INT",
+          "widget": {
+            "name": "detailer_steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ApexImageIn",
+        "cnr_id": "apex-pipeline",
+        "ver": "3.0.0"
+      },
+      "widgets_values": [
+        "",
+        24120411,
+        "fixed",
+        12,
+        9,
+        1.0,
+        "euler",
+        "simple"
+      ],
+      "color": "#2e2513",
+      "bgcolor": "#3a2f18"
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [
+        460,
+        0
+      ],
+      "size": [
+        360,
+        1200
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "title": "Identity reference",
+      "color": "#2e2513",
+      "bgcolor": "#3a2f18"
+    },
+    {
+      "id": 5,
+      "type": "ApexIdentityEdit",
+      "pos": [
+        0,
+        1440
+      ],
+      "size": [
+        530,
+        1200
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "link": 3
+        },
+        {
+          "localized_name": "identity_reference",
+          "name": "identity_reference",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "localized_name": "ref_boost_mask",
+          "name": "ref_boost_mask",
+          "type": "MASK",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edit_lora",
+          "name": "edit_lora",
+          "type": "COMBO",
+          "widget": {
+            "name": "edit_lora"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "edit_lora_strength",
+          "name": "edit_lora_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "edit_lora_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "identity_strength",
+          "name": "identity_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "identity_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scene_strength",
+          "name": "scene_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scene_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fit_mode",
+          "name": "fit_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "fit_mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ref_position",
+          "name": "ref_position",
+          "type": "COMBO",
+          "widget": {
+            "name": "ref_position"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ref_position_a",
+          "name": "ref_position_a",
+          "type": "COMBO",
+          "widget": {
+            "name": "ref_position_a"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "detailer_steps",
+          "name": "detailer_steps",
+          "type": "INT",
+          "widget": {
+            "name": "detailer_steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "speed_boost",
+          "name": "speed_boost",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "speed_boost"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "grounding_px",
+          "name": "grounding_px",
+          "type": "INT",
+          "widget": {
+            "name": "grounding_px"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_rows",
+          "name": "lora_rows",
+          "type": "STRING",
+          "widget": {
+            "name": "lora_rows"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "system_prompt",
+          "name": "system_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "system_prompt"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ApexIdentityEdit",
+        "cnr_id": "apex-pipeline",
+        "ver": "3.0.0"
+      },
+      "widgets_values": [
+        "Replace the masked subject identity while preserving the target pose, framing, lighting, and background.",
+        "krea2_identity_edit_v2_r64.safetensors",
+        1.0,
+        4.0,
+        1.0,
+        "fit",
+        "aligned (trained)",
+        "aligned (trained)",
+        768,
+        1024,
+        24120414,
+        "fixed",
+        10,
+        4,
+        1.0,
+        "euler",
+        "normal",
+        true,
+        768,
+        "[]",
+        ""
+      ],
+      "color": "#182238",
+      "bgcolor": "#1f2b47"
+    },
+    {
+      "id": 6,
+      "type": "ApexFaceFix",
+      "pos": [
+        630,
+        1440
+      ],
+      "size": [
+        520,
+        1200
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "link": 5
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "localized_name": "target",
+          "name": "target",
+          "type": "STRING",
+          "widget": {
+            "name": "target"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sam3_model",
+          "name": "sam3_model",
+          "type": "COMBO",
+          "widget": {
+            "name": "sam3_model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "threshold",
+          "name": "threshold",
+          "type": "FLOAT",
+          "widget": {
+            "name": "threshold"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "grow",
+          "name": "grow",
+          "type": "FLOAT",
+          "widget": {
+            "name": "grow"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "feather",
+          "name": "feather",
+          "type": "FLOAT",
+          "widget": {
+            "name": "feather"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "blend",
+          "name": "blend",
+          "type": "FLOAT",
+          "widget": {
+            "name": "blend"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "padding",
+          "name": "padding",
+          "type": "INT",
+          "widget": {
+            "name": "padding"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "inpaint_resolution",
+          "name": "inpaint_resolution",
+          "type": "INT",
+          "widget": {
+            "name": "inpaint_resolution"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "denoise",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tone_match",
+          "name": "tone_match",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "tone_match"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "area_prompt",
+          "name": "area_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "area_prompt"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 1
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ApexFaceFix",
+        "cnr_id": "apex-pipeline",
+        "ver": "3.0.0"
+      },
+      "widgets_values": [
+        "Face",
+        "sam3.1_multiplex_fp16.safetensors (SAM 3.1, SAM License)",
+        0.5,
+        4.0,
+        12.0,
+        0.95,
+        120,
+        1024,
+        0.15,
+        1.0,
+        true,
+        1,
+        "fixed",
+        0,
+        "natural look"
+      ],
+      "color": "#182238",
+      "bgcolor": "#1f2b47"
+    },
+    {
+      "id": 7,
+      "type": "ApexReview",
+      "pos": [
+        1250,
+        1440
+      ],
+      "size": [
+        460,
+        1200
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "link": 6
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "localized_name": "approved",
+          "name": "approved",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "approved"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "links": [
+            7
+          ],
+          "slot_index": 0
+        },
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            8
+          ],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ApexReview",
+        "cnr_id": "apex-pipeline",
+        "ver": "3.0.0"
+      },
+      "widgets_values": [
+        true
+      ],
+      "color": "#182238",
+      "bgcolor": "#1f2b47"
+    },
+    {
+      "id": 8,
+      "type": "ApexSave",
+      "pos": [
+        1810,
+        1440
+      ],
+      "size": [
+        520,
+        1200
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 8
+        },
+        {
+          "localized_name": "pipe",
+          "name": "pipe",
+          "type": "LC_PIPE",
+          "shape": 7,
+          "link": 7
+        },
+        {
+          "localized_name": "filename",
+          "name": "filename",
+          "type": "STRING",
+          "widget": {
+            "name": "filename"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "folder",
+          "name": "folder",
+          "type": "STRING",
+          "widget": {
+            "name": "folder"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "quality",
+          "name": "quality",
+          "type": "INT",
+          "widget": {
+            "name": "quality"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "embed_workflow",
+          "name": "embed_workflow",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "embed_workflow"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "embed_civitai",
+          "name": "embed_civitai",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "embed_civitai"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hash_resources",
+          "name": "hash_resources",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "hash_resources"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 0
+        },
+        {
+          "localized_name": "saved_as",
+          "name": "saved_as",
+          "type": "STRING",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ApexSave",
+        "cnr_id": "apex-pipeline",
+        "ver": "3.0.0"
+      },
+      "widgets_values": [
+        "APEX_identity_%seed",
+        "APEX",
+        "png",
+        95,
+        true,
+        true,
+        false
+      ],
+      "color": "#231c38",
+      "bgcolor": "#2c2347"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "LC_PIPE"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      1,
+      "IMAGE"
+    ],
+    [
+      3,
+      3,
+      0,
+      5,
+      0,
+      "LC_PIPE"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      1,
+      "IMAGE"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "LC_PIPE"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "LC_PIPE"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      1,
+      "LC_PIPE"
+    ],
+    [
+      8,
+      7,
+      1,
+      8,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "01 · Pictures and models",
+      "bounding": [
+        -30,
+        -70,
+        2080,
+        1300
+      ],
+      "color": "#3a2f18",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "02 · Edit and fix",
+      "bounding": [
+        -30,
+        1370,
+        1770,
+        1300
+      ],
+      "color": "#1f2b47",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "03 · Save",
+      "bounding": [
+        1780,
+        1370,
+        580,
+        1300
+      ],
+      "color": "#2c2347",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.58.5",
+    "ds": {
+      "scale": 0.45,
+      "offset": [
+        60,
+        60
+      ]
+    },
+    "airs": [
+      "urn:air:krea2:unknown:civitai:3027606@3441098+3340713"
+    ]
+  },
+  "version": 0.4
+}

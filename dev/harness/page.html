@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>APEX harness</title>
+<style>body{margin:0;background:#101216;color:#ddd;font-family:sans-serif} #stage{display:flex;flex-wrap:wrap;gap:24px;padding:24px;align-items:flex-start}
+.card{width:var(--w);background:#0a0c11;border:1px solid #2a2e38;border-radius:10px;overflow:hidden}
+.card>h6{margin:0;padding:6px 10px;font:12px sans-serif;background:#16181d;color:#9aa}
+.dom{position:relative}</style></head>
+<body><div id="stage"></div>
+<script type="module">
+import "/extensions/zz_apex_pipeline/apex.js";
+const schema = await (await fetch("/harness/apex_v1_schema.json")).json();
+const SOCKETS = new Set(["IMAGE","MASK","LC_PIPE","LATENT","MODEL","CLIP","VAE","CONDITIONING","LC_VISION_MODEL"]);
+const stage = document.getElementById("stage");
+window.makeNode = (cls, id) => {
+  const info = schema[cls];
+  const holder = document.createElement("div"); holder.className = "card"; holder.style.setProperty("--w","540px");
+  const title = document.createElement("h6"); title.textContent = cls; holder.append(title);
+  const dom = document.createElement("div"); dom.className = "dom"; holder.append(dom); stage.append(holder);
+  const node = { id, type: cls, comfyClass: cls, widgets: [], size: [540, 700], min_size: [0,0], properties: {}, inputs: [], outputs: [],
+    addDOMWidget(name, type, el, opts) { const w = { name, type, element: el, options: opts, serialize: false }; dom.append(el); this.widgets.push(w); return w; },
+    setDirtyCanvas() {} };
+  for (const cat of ["required","optional"]) for (const [name, spec] of Object.entries(info.input[cat] || {})) {
+    const t = spec[0], o = spec[1] || {};
+    if (SOCKETS.has(t)) continue;
+    if (t === "COMBO") node.widgets.push({ name, type: "combo", value: o.default ?? o.options?.[0], options: { values: o.options || [], tooltip: o.tooltip } });
+    else if (t === "INT" || t === "FLOAT") { node.widgets.push({ name, type: "number", value: o.default ?? 0, options: { min: o.min, max: o.max, step: o.step, tooltip: o.tooltip } });
+      if (o.control_after_generate) node.widgets.push({ name: "control_after_generate", type: "combo", value: "randomize", options: { values: ["fixed","increment","decrement","randomize"] } }); }
+    else if (t === "BOOLEAN") node.widgets.push({ name, type: "toggle", value: !!o.default, options: { tooltip: o.tooltip } });
+    else node.widgets.push({ name, type: "text", value: o.default ?? "", options: { multiline: !!o.multiline, tooltip: o.tooltip } });
+  }
+  window.app.graph._nodes.push(node);
+  window.__ext.nodeCreated(node);
+  return node;
+};
+await window.__ext.setup();
+window.ready = true;
+</script></body></html>

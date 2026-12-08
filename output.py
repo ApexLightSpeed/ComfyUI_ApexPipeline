@@ -1,0 +1,140 @@
+"""Review checkpoint, Preview and Save (Lonecatone's own save + metadata nodes)."""
+
+from __future__ import annotations
+
+from comfy_api.latest import io
+from comfy_execution.graph_utils import GraphBuilder
+
+import json
+import re
+from pathlib import Path
+
+from .common import PIPE, combo_input, compare_node, gate, pipe_image, require_upstream, string_inputs
+
+
+APEX_STAMP = "Made with APEX Workflow"
+
+
+def safe_subfolder(folder):
+    """A sub-folder inside ComfyUI's output folder: no drive letters, no absolute paths, no '..' or '.' segments."""
+    parts = re.split(r"[\\/]+", str(folder or "").replace(":", ""))
+    return "/".join(p.strip() for p in parts if p.strip() and p.strip() not in (".", ".."))
+
+
+def safe_stem(name):
+    """File-name stem: path separators become '_' (the %tokens stay), so a name can never point outside the folder."""
+    stem = re.sub(r"[\\/]+", "_", str(name or "")).strip().lstrip(".")
+    return stem or "APEX"
+
+
+def credit_airs():
+    """AIR(s) that credit the APEX workflow on Civitai (see credit.json)."""
+    try:
+        data = json.loads((Path(__file__).with_name("credit.json")).read_text(encoding="utf-8"))
+        return [a for a in data.get("airs", []) if isinstance(a, str) and a.strip()]
+    except Exception:
+        return []
+
+
+def stamp_workflow_credit(extra_pnginfo):
+    """Put the credit AIR(s) into the workflow that gets embedded in the PNG (workflow.extra.airs), keeping any others.
+    Civitai reads that list to credit the workflow. Best-effort: a save must never fail because of it."""
+    try:
+        airs = credit_airs()
+        wf = extra_pnginfo.get("workflow") if isinstance(extra_pnginfo, dict) else None
+        if not airs or not isinstance(wf, dict):
+            return
+        extra = wf.setdefault("extra", {})
+        have = [a for a in (extra.get("airs") or []) if isinstance(a, str)]
+        extra["airs"] = have + [a for a in airs if a not in have]
+    except Exception:
+        pass
+
+
+class ApexReview(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ApexReview", display_name="APEX Checkpoint · Hold / Continue", category="APEX/Finish",
+            description="Put one between stages. Hold = stop here and look at the stage before it (its card shows "
+                        "before/after). Continue = let the run flow on. Flipping it never re-runs earlier stages.",
+            inputs=[
+                PIPE.Input("pipe"),
+                io.Image.Input("image", optional=True,
+                               tooltip="Optional. Leave empty to pass along the picture inside the pipe."),
+                io.Boolean.Input("approved", default=False, tooltip="Off = hold here. On = continue."),
+            ],
+            outputs=[PIPE.Output("pipe"), io.Image.Output("image")],
+            enable_expand=True,
+        )
+
+    @classmethod
+    def execute(cls, pipe, approved, image=None):
+        require_upstream("LCGate", "LCPipeOut")
+        g = GraphBuilder()
+        shown = pipe_image(g, pipe, image)
+        return io.NodeOutput(gate(g, not approved, pipe), gate(g, not approved, shown), expand=g.finalize())
+
+
+class ApexPreview(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ApexPreview", display_name="APEX Preview", category="APEX/Finish",
+            description="Show any image on a resizable Noir card (ComfyUI's native PreviewImage underneath).",
+            inputs=[io.Image.Input("image")], outputs=[io.Image.Output("image")], enable_expand=True,
+        )
+
+    @classmethod
+    def execute(cls, image):
+        require_upstream("PreviewImage", "LCGate")
+        g = GraphBuilder()
+        g.node("PreviewImage", images=image)
+        return io.NodeOutput(gate(g, False, image), expand=g.finalize())
+
+
+class ApexSave(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ApexSave", display_name="APEX Save", category="APEX/Finish",
+            description="Saves with Lonecatone's LC Save Image + LC Save Metadata: prompt, seed, sampler and a "
+                        "Civitai-style parameters block are written into the file. Rate it in the APEX Library afterwards.",
+            inputs=[
+                PIPE.Input("pipe", optional=True, tooltip="Optional. Wire the pipe so the file records prompt, seed, steps, cfg, sampler."),
+                io.Image.Input("image"),
+                io.String.Input("filename", default="APEX_%seed", tooltip="File name stem. Lonecatone's tokens work: %model %seed %steps %cfg %sampler %scheduler %denoise %width %height"),
+                io.String.Input("folder", default="APEX", tooltip="Sub-folder inside ComfyUI's output folder. Empty = output root."),
+                combo_input("LCSaveImage", "format", default="png", fallback=("png", "jpeg", "webp")),
+                io.Int.Input("quality", default=95, min=1, max=100, tooltip="JPEG / WebP only."),
+                io.Boolean.Input("embed_workflow", default=True),
+                io.Boolean.Input("embed_civitai", default=True, tooltip="Write the Civitai-style parameters block."),
+                io.Boolean.Input("hash_resources", default=False,
+                                 tooltip="Hash models/LoRAs into the metadata (slow on first save of big models)."),
+            ],
+            outputs=[io.Image.Output("image"), io.String.Output("saved_as")],
+            enable_expand=True, is_output_node=True,
+            hidden=[io.Hidden.extra_pnginfo],
+        )
+
+    @classmethod
+    def execute(cls, image, filename, folder, format, quality, embed_workflow, embed_civitai, hash_resources, pipe=None):
+        require_upstream("LCSaveImage", "LCSaveImageMetadata")
+        # Credit the workflow on Civitai: the embedded workflow carries extra.airs (also baked into the shipped workflow files).
+        try:
+            stamp_workflow_credit(cls.hidden.extra_pnginfo)
+        except Exception:
+            pass
+        g = GraphBuilder()
+        args = dict(images=image, filename=safe_stem(filename), path=safe_subfolder(folder), format=format, quality=quality,
+                    embed_workflow=embed_workflow, embed_civitai=embed_civitai, hash_resources=hash_resources)
+        if pipe is not None:
+            meta_args = dict(pipe=pipe)
+            # Stamp "made with APEX" into the metadata, but only in a free-text field that Lonecatone's node really has.
+            for name in string_inputs("LCSaveImageMetadata"):
+                if re.search(r"(extra|note|comment|software|custom|tag)", name, re.I):
+                    meta_args[name] = APEX_STAMP
+                    break
+            args["metadata"] = g.node("LCSaveImageMetadata", **meta_args).out(0)
+        saved = g.node("LCSaveImage", **args)
+        return io.NodeOutput(saved.out(0), saved.out(1), expand=g.finalize())
