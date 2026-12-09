@@ -570,6 +570,42 @@ export function reuseImage(node, item) {
   const m = /^(\d+)x(\d+)$/.exec(item.size || "") || (item.w ? [null, item.w, item.h] : null);
   if (m) { set("width", Number(m[1])); set("height", Number(m[2])); }
   node._apxCtrl?.refresh();
+  reuseLoras(node, item).catch((error) => console.warn("[Apex] could not reuse the LoRAs of this image", error));
+}
+
+/* LoRAs for "Reuse settings". Matching follows loras.py resolve_name (exact, then separator/case-insensitive, then a unique
+   file name), plus a match without the file extension because <lora:name> tags in a prompt carry none. */
+const LORA_EXT = /\.(safetensors|ckpt|pt|pth|bin)$/i;
+const loraKey = (v) => String(v || "").replace(/\\/g, "/").trim().toLowerCase();
+export function matchInstalledLora(file, installed) {
+  if (!installed.length) return { value: file, state: "unchecked" };
+  if (installed.includes(file)) return { value: file, state: "exact" };
+  const want = loraKey(file), base = want.split("/").pop(), stem = base.replace(LORA_EXT, "");
+  const byPath = installed.find((n) => loraKey(n) === want);
+  if (byPath) return { value: byPath, state: "found" };
+  const byName = installed.filter((n) => loraKey(n).split("/").pop() === base);
+  if (byName.length === 1) return { value: byName[0], state: "found" };
+  const byStem = installed.filter((n) => loraKey(n).split("/").pop().replace(LORA_EXT, "") === stem);
+  if (byStem.length === 1) return { value: byStem[0], state: "found" };
+  return { value: file, state: byName.length > 1 || byStem.length > 1 ? "ambiguous" : "missing" };
+}
+async function reuseLoras(node, item) {
+  const known = (Array.isArray(item?.lora_rows) ? item.lora_rows : []).filter((r) => r && r.file);
+  if (!known.length) return;   // nothing was recorded for this image: leave the current stack alone
+  let installed = [];
+  try { const r = await api.fetchApi("/models/loras"); const list = await r.json(); installed = Array.isArray(list) ? list.map(String) : []; } catch { /* keep the names as saved */ }
+  const left = [];
+  const rows = known.map((r) => {
+    const hit = matchInstalledLora(String(r.file), installed);
+    const usable = hit.state !== "missing" && hit.state !== "ambiguous";
+    if (!usable) left.push(String(r.name || r.file).split(/[\\/]/).pop().replace(LORA_EXT, ""));
+    const strength = Number(r.strength);
+    // a file that is not installed is added but switched off: a switched-on missing file would stop the run
+    return { on: usable, lora: hit.value, strength: Number.isFinite(strength) ? Math.round(strength * 100) / 100 : 1 };
+  });
+  setW(node, "lora_rows", JSON.stringify(rows));
+  node._apxCtrl?.refresh();
+  if (left.length) toast(`${left.length} LoRA${left.length > 1 ? "s" : ""} not found, left switched off: ${left.join(", ")}`);
 }
 
 /* ------------------------------------------------------------------ every card: status chip + "switched off" banner */

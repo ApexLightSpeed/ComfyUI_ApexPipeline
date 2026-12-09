@@ -21,6 +21,7 @@ import uuid
 from PIL import Image
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
+META_VERSION = 2   # bump when read_image_meta learns something new: older index entries are re-read once
 ELO_START, ELO_K = 1000.0, 32.0
 _LOCK = threading.RLock()
 
@@ -179,7 +180,7 @@ _PARAM_KEYS = re.compile(r"(?:^|, )(Steps|Sampler|Scheduler|CFG scale|Seed|Size|
 def parse_parameters(text):
     """Civitai/A1111-style block: `prompt\\nNegative prompt: ...\\nSteps: 12, Sampler: euler, ...`."""
     out = {"prompt": "", "negative": "", "seed": None, "steps": None, "cfg": None, "sampler": "", "scheduler": "",
-           "size": "", "model": "", "loras": []}
+           "size": "", "model": "", "loras": [], "lora_rows": []}
     if not text:
         return out
     text = str(text)
@@ -208,6 +209,36 @@ def parse_parameters(text):
     out["size"] = pairs.get("Size", "")
     out["model"] = pairs.get("Model", "")
     out["loras"] = sorted(set(re.findall(r"<lora:([^:>]+)", out["prompt"])))
+    out["lora_rows"] = [{"file": name.strip(), "strength": _strength(strength)}
+                        for name, strength in re.findall(r"<lora:([^:>]+)(?::([-+]?[0-9]*\.?[0-9]+))?", out["prompt"])]
+    return out
+
+
+def _strength(value, default=1.0):
+    try:
+        number = float(value)
+        return number if number == number and abs(number) != float("inf") else default
+    except (TypeError, ValueError):
+        return default
+
+
+def lora_rows_from_chunk(text):
+    """Rows from the `lora_metadata` PNG chunk Lonecatone's LC Save Image writes: the LoRAs that were really applied,
+    with the file name and strengths. -> [{"file", "name", "strength", "strength_clip"}]; [] if absent or unreadable."""
+    try:
+        rows = json.loads(text).get("loras", [])
+    except Exception:
+        return []
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        file = str(row.get("file") or row.get("name") or "").strip()
+        if not file:
+            continue
+        model = _strength(row.get("strength_model"))
+        out.append({"file": file, "name": str(row.get("name") or file), "strength": model,
+                    "strength_clip": _strength(row.get("strength_clip"), model)})
     return out
 
 
@@ -230,6 +261,10 @@ def read_image_meta(full_path):
                     except Exception:
                         text = ""
             meta.update(parse_parameters(text))
+            chunk = lora_rows_from_chunk(im.info.get("lora_metadata")) if im.info.get("lora_metadata") else []
+            if chunk:
+                meta["lora_rows"] = chunk
+                meta["loras"] = sorted(set(meta.get("loras", [])) | {r["name"] for r in chunk})
     except Exception as error:
         meta["error"] = str(error)[:120]
     return meta
@@ -266,11 +301,12 @@ def refresh_index(max_seconds=20.0):
             except OSError:
                 continue
             entry = idx.get(rel)
-            if entry and entry.get("mtime") == st.st_mtime and entry.get("size") == st.st_size:
+            if entry and entry.get("mtime") == st.st_mtime and entry.get("size") == st.st_size \
+                    and entry.get("v") == META_VERSION:
                 continue
             if time.time() - started > max_seconds:
                 continue    # indexed on the next refresh
-            idx[rel] = {"mtime": st.st_mtime, "size": st.st_size, "meta": read_image_meta(full)}
+            idx[rel] = {"mtime": st.st_mtime, "size": st.st_size, "v": META_VERSION, "meta": read_image_meta(full)}
             changed = True
     for rel in list(idx):
         if rel not in seen:
@@ -314,7 +350,8 @@ def list_images(sort="newest", min_rating=0, flag="", q="", collection="", tag="
                      "w": m.get("w", 0), "h": m.get("h", 0), "prompt": m.get("prompt", ""),
                      "negative": m.get("negative", ""), "seed": m.get("seed"), "steps": m.get("steps"),
                      "cfg": m.get("cfg"), "sampler": m.get("sampler", ""), "scheduler": m.get("scheduler", ""),
-                     "model": m.get("model", ""), "loras": m.get("loras", []), **r})
+                     "model": m.get("model", ""), "loras": m.get("loras", []),
+                     "lora_rows": m.get("lora_rows", []), **r})
     keys = {"newest": lambda x: -x["mtime"], "oldest": lambda x: x["mtime"],
             "rating": lambda x: (-x["rating"], -x["elo"], -x["mtime"]),
             "elo": lambda x: (-x["elo"], -x["mtime"]), "name": lambda x: x["name"].lower()}

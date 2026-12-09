@@ -68,4 +68,23 @@ lib.PROMPTS.data = lib.RATINGS.data = lib.INDEX.data = None
 assert {i["path"]: i["rating"] for i in lib.list_images()["items"]}["a_00001.png"] == 5
 open(os.path.join(user, "default", "apex", "ratings.json"), "w").write("{ not json")
 lib.RATINGS.data = None; assert lib.list_images()["total"] == 2
+# --- LoRA rows for "Reuse settings" ---------------------------------------------------------------------------
+assert m["lora_rows"] == [{"file": "film_grain", "strength": 0.6}], m["lora_rows"]            # tag fallback, with strength
+assert lib.parse_parameters("x <lora:a/b:-0.5> <lora:c>")["lora_rows"] == [{"file": "a/b", "strength": -0.5}, {"file": "c", "strength": 1.0}]
+assert lib.parse_parameters(P2)["lora_rows"] == []
+chunk = json.dumps({"loras": [{"name": "detail", "file": "style\\detail.safetensors", "strength_model": 0.8, "strength_clip": 0.5},
+                              {"name": "", "file": "", "strength_model": 1}, "junk"]})
+info = PngImagePlugin.PngInfo(); info.add_text("parameters", P2); info.add_text("lora_metadata", chunk)
+Image.new("RGB", (64, 48), "white").save(os.path.join(out, "d_00001.png"), pnginfo=info)
+rows = lib.lora_rows_from_chunk(chunk)
+assert rows == [{"file": "style\\detail.safetensors", "name": "detail", "strength": 0.8, "strength_clip": 0.5}], rows
+assert lib.lora_rows_from_chunk("not json") == [] and lib.lora_rows_from_chunk('{"loras": 3}') == []
+item = {i["path"]: i for i in lib.list_images()["items"]}["d_00001.png"]
+assert item["lora_rows"] == rows and "detail" in item["loras"], item                         # chunk wins and feeds the name list
+assert lib.list_images(q="detail")["total"] == 1                                              # searchable by LoRA name
+assert {i["path"]: i for i in lib.list_images()["items"]}["a_00001.png"]["lora_rows"][0]["strength"] == 0.6
+# an entry indexed before lora_rows existed is read again once, then kept
+idx = lib.INDEX.load()["files"]; idx["d_00001.png"].pop("v"); idx["d_00001.png"]["meta"].pop("lora_rows")
+assert lib.refresh_index()["d_00001.png"]["v"] == lib.META_VERSION and lib.refresh_index()["d_00001.png"]["meta"]["lora_rows"] == rows
+
 print("library: all tests passed")
