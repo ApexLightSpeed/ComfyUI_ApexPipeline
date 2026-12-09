@@ -9,3 +9,5 @@ This is a new pack, not an update to the earlier four-node Apex Pipeline. Remove
 - Canvas has a **Save drafts to library** switch (on by default). Every Canvas picture is saved to `output/APEX/drafts`, so the library sees it even when a run is paused before APEX Save.
 - APEX Save now hashes models and LoRAs by default so Civitai can link them, and its Metadata section starts open.
 - Workflow cards are laid out at their own natural height, with no empty space.
+- Fixed cards growing while you drag their corner. Height fitting now stands down during a resize, only grows afterwards, and has a limiter so it can never run away.
+- New **Photo · gentle** style preset: a lower denoise for Face Fix and Eye Fix, for photographic work where the fix was smoothing skin and lips.

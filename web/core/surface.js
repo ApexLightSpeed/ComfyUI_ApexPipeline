@@ -64,6 +64,12 @@ export function mountSurface(node, spec) {
   let mountObserver = null;
   let settleTimeout = 0;
   let focusRestoreTimeout = 0;
+  let resizeIdleTimer = 0;
+  // resize safety state (used by applyContentChange below; declared up here so nothing can reach it too early)
+  const RESIZE_IDLE_MS = 250;
+  const MAX_SIZE_WRITES_PER_SEC = 6;
+  const sizeWrites = [];
+  let breakerWarned = false;
 
   const ctrl = {
     node,
@@ -115,7 +121,8 @@ export function mountSurface(node, spec) {
       clearTimeout(mountCheckTimeout);
       clearTimeout(settleTimeout);
       clearTimeout(focusRestoreTimeout);
-      mountCheckTimeout = settleTimeout = focusRestoreTimeout = 0;
+      clearTimeout(resizeIdleTimer);
+      mountCheckTimeout = settleTimeout = focusRestoreTimeout = resizeIdleTimer = 0;
       for (const input of el.querySelectorAll("input, textarea")) input._apxCancel?.();
       this.refreshers.length = 0;
       this.resizeHandlers.length = 0;
@@ -245,22 +252,60 @@ export function mountSurface(node, spec) {
     return lastGoodHeight;
   }
 
-  function contentChanged() {
+  /* Card height fitting, made safe against feedback loops.
+     The host calls node.onResize on every pointer move while the user drags a card's corner. Writing node.size from
+     inside that call fights the drag: the card jumps back to its content height and can keep growing while the mouse
+     button is held. So:
+       - while a resize is going on, nothing is written; one grow-only correction runs shortly after the last
+         resize event (a card is never made smaller than its content, and a size the user chose is never undone);
+       - changes in content (a plate opens, a picture loads) still fit the card to its content, growing or shrinking;
+       - a circuit breaker allows at most MAX_SIZE_WRITES_PER_SEC height writes per second, so no loop can run away. */
+
+  function targetNodeHeight(hh) {
+    return Math.max(spec.minHeight + TITLE_H + MARGIN * 4, hh + TITLE_H + MARGIN * 4);
+  }
+
+  function writeNodeHeight(target) {
+    const now = performance.now();
+    while (sizeWrites.length && now - sizeWrites[0] > 1000) sizeWrites.shift();
+    if (sizeWrites.length >= MAX_SIZE_WRITES_PER_SEC) {
+      if (!breakerWarned) {
+        breakerWarned = true;
+        console.warn("[Apex] this card's size kept changing; automatic height fitting is paused for a moment", node.type, node.id);
+      }
+      return;
+    }
+    sizeWrites.push(now);
+    node.size[1] = target;
+  }
+
+  function applyContentChange(fromResize) {
     dirty = true;
     const hh = measure();
+    const classic = !window.LiteGraph?.vueNodesMode;
     if (hh !== lastWrittenHeight) {
       lastWrittenHeight = hh;
       el.style.setProperty("--comfy-widget-height", hh + "px");
-      if (!window.LiteGraph?.vueNodesMode) {
-        // Classic host: wrapper height = probe() - 2*margin; node.size follows
-        // the probe. Grow AND shrink (clamped) so removed plates don't leave a
-        // permanently oversized node with blank space.
-        const target = Math.max(spec.minHeight + TITLE_H + MARGIN * 4, hh + TITLE_H + MARGIN * 4);
-        if (Math.abs(target - node.size[1]) > 2) node.size[1] = target;
+      if (classic && !fromResize) {
+        const target = targetNodeHeight(hh);
+        if (Math.abs(target - node.size[1]) > 2) writeNodeHeight(target);
       }
+    }
+    if (fromResize && classic) {
+      clearTimeout(resizeIdleTimer);
+      resizeIdleTimer = setTimeout(() => {
+        resizeIdleTimer = 0;
+        if (abort.signal.aborted) return;
+        dirty = true;
+        const target = targetNodeHeight(measure());
+        if (node.size[1] < target - 2) writeNodeHeight(target);   // grow only
+        window.app?.canvas?.setDirty?.(true, true);
+      }, RESIZE_IDLE_MS);
     }
     window.app?.canvas?.setDirty?.(true, true);
   }
+
+  function contentChanged() { applyContentChange(false); }
   ctrl.contentChanged = contentChanged;
 
   const domWidget = node.addDOMWidget("apex_surface", "apex.surface", el, {
@@ -305,7 +350,7 @@ export function mountSurface(node, spec) {
     for (const fn of ctrl.resizeHandlers) {
       try { fn(); } catch (e) { console.error("[Apex] resize handler failed", e); }
     }
-    contentChanged();
+    applyContentChange(true);
   };
 
   /* Interaction isolation (evidence: artifacts/event_diagnosis.json).

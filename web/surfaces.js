@@ -304,6 +304,11 @@ function buildStage(ctrl, spec) {
    is the redraw strength and the short area prompt. Nothing here changes the graph, only widget values. */
 const STYLE_PRESETS = {
   photo: { label: "Photo", stages: { ApexFaceFix: { area_prompt: "natural look", denoise: 0.15 }, ApexEyeFix: { area_prompt: "", denoise: 0.15 }, ApexHandFix: { area_prompt: "", denoise: 0.3 } } },
+  /* Photo · gentle: same as Photo, but the face and eye redraw starts from much less noise. Reasoning, not measurement:
+     with Canvas's flow shift of 4, a denoise of 0.15 starts near 0.41 on the model's noise scale (shift*d / (1+(shift-1)*d)),
+     and with ~9 detailer steps that leaves about one effective step to rebuild skin and lip texture, which tends to
+     smooth it. 0.08 starts near 0.26. Test it against Photo with the before/after slider. */
+  photo_gentle: { label: "Photo · gentle", stages: { ApexFaceFix: { area_prompt: "natural look", denoise: 0.08 }, ApexEyeFix: { area_prompt: "", denoise: 0.08 }, ApexHandFix: { area_prompt: "", denoise: 0.3 } } },
   anime: { label: "Anime", stages: { ApexFaceFix: { area_prompt: "clean anime face, consistent line art", denoise: 0.1 }, ApexEyeFix: { area_prompt: "anime eyes, clean highlights", denoise: 0.1 }, ApexHandFix: { area_prompt: "anime hand, clean line art", denoise: 0.25 } } },
   render3d: { label: "3D render", stages: { ApexFaceFix: { area_prompt: "3d rendered face, smooth shading", denoise: 0.12 }, ApexEyeFix: { area_prompt: "3d rendered eyes", denoise: 0.12 }, ApexHandFix: { area_prompt: "3d rendered hand", denoise: 0.25 } } },
 };

@@ -246,6 +246,8 @@ The model pickers list only files that are actually installed, and you can brows
 
 **A small thumbnail still shows under a card.** Check the browser console for `[Apex]` errors and open an issue with a screenshot. It's meant to be hidden in both the classic and Nodes 2.0 interfaces.
 
+**Face Fix or Eye Fix flattens skin, lips or freckles.** A detailer helps most when a face is small in the picture. On a close-up where the face is already sharp, it only redraws pixels that were fine. Bypass the card (Ctrl+B) for close-ups. If you do want the fix, try Canvas's **Photo · gentle** style preset, or lower **denoise** on the card to around 0.08, then compare with the slider.
+
 **Crash in Identity Edit on an RTX 50-series card.** Install `comfyUI-BlackwellAttentionFix` from the optional extras.
 
 **A LoRA seems to do nothing.** The console prints one line per LoRA each run (`APPLIED`, `OFF` or `MISSING`). A renamed or deleted file stops the run and names the file.
