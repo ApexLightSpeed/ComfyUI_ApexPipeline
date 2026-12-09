@@ -235,8 +235,14 @@ export function mountSurface(node, spec) {
     // Classic hosts constrain the element to the wrapper height, which shrinks
     // flex children and hides the true content height. Lift the constraint for
     // one synchronous layout pass (restored before paint, so no flicker).
+    // The Nodes 2.0 host also wraps the element in a flex column that stretches its child (flex: 1 1 0%) to the
+    // height the node currently has. `height: auto` alone does not beat that, so the "content height" read here was
+    // really the current card height: every pixel the user dragged was measured back as content, the minimum height
+    // grew with it, and the card ran away from the cursor. Lift the stretch for the same synchronous pass.
     const prev = el.style.height;
+    const prevFlex = el.style.flex;
     el.style.height = "auto";
+    el.style.flex = "0 0 auto";
     let sum = 0;
     for (const child of el.children) {
       // overlays (drawers, banners positioned absolute) must not feed sizing
@@ -248,6 +254,7 @@ export function mountSurface(node, spec) {
         + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
     }
     el.style.height = prev;
+    el.style.flex = prevFlex;
     if (sum > 0) lastGoodHeight = Math.max(spec.minHeight, sum);
     return lastGoodHeight;
   }
