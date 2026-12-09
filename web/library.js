@@ -247,7 +247,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
         st.collections.length ? h("div", {}, h("h4", { class: "apx-lib-h" }, "Collections"), cols) : null,
         item.prompt ? h("div", {}, h("h4", { class: "apx-lib-h" }, "Prompt"), h("div", { class: "apx-promptbox" }, item.prompt)) : null,
         h("div", { class: "apx-btnrow" },
-          cb.onReuseImage ? button("Reuse settings", () => { cb.onReuseImage(item); toast("Settings sent to Canvas"); close(); }, { kind: "primary", iconName: "play" }) : null,
+          cb.onReuseImage ? button("Reuse settings", () => { cb.onReuseImage(item); close(); }, { kind: "primary", iconName: "play" }) : null,
           item.prompt ? button("Save prompt", async () => { await call("/prompts", { method: "POST", body: { title: item.name.replace(/\.[a-z]+$/i, ""), text: item.prompt, negative: item.negative, source_image: item.path, tags: item.tags } }); toast("Saved to Prompts"); }, { kind: "ghost", iconName: "save" }) : null,
           item.prompt ? button("Copy prompt", async () => { await navigator.clipboard?.writeText(item.prompt); toast("Prompt copied"); }, { kind: "ghost", iconName: "copy" }) : null),
         kv);

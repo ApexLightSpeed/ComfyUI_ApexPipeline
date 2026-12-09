@@ -13,7 +13,7 @@ from comfy_execution.graph_utils import GraphBuilder
 
 from .common import PIPE, require_upstream, sampler_names, scheduler_names
 from .loras import prepare as prepare_loras
-from .output import add_draft_save
+from .output import add_draft_save, stamp_workflow_credit
 
 
 class ApexCanvas(io.ComfyNode):
@@ -57,6 +57,7 @@ class ApexCanvas(io.ComfyNode):
             outputs=[PIPE.Output("pipe"), io.Image.Output("image")],
             enable_expand=True,
             is_output_node=True,   # lets "Run to here" (and ComfyUI's per-node run) execute this step on its own
+            hidden=[io.Hidden.extra_pnginfo],   # so drafts can carry the workflow credit like APEX Save does
         )
 
     @classmethod
@@ -104,5 +105,9 @@ class ApexCanvas(io.ComfyNode):
 
         g.node("PreviewImage", images=image)   # the Noir card shows this result
         if save_drafts:   # lets the library see this picture even if the run is paused before APEX Save
+            try:
+                stamp_workflow_credit(cls.hidden.extra_pnginfo)   # best-effort, same as APEX Save
+            except Exception:
+                pass
             add_draft_save(g, image, out_pipe)
         return io.NodeOutput(out_pipe, image, expand=g.finalize())

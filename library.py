@@ -21,7 +21,7 @@ import uuid
 from PIL import Image
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
-META_VERSION = 2   # bump when read_image_meta learns something new: older index entries are re-read once
+META_VERSION = 3   # bump when read_image_meta learns something new: older index entries are re-read once
 ELO_START, ELO_K = 1000.0, 32.0
 _LOCK = threading.RLock()
 
@@ -242,6 +242,50 @@ def lora_rows_from_chunk(text):
     return out
 
 
+# The widget values worth restoring from the ComfyUI API graph that APEX Save / Canvas drafts embed in the PNG ("prompt" chunk).
+APEX_CANVAS_KEYS = ("prompt", "negative_prompt", "lora_rows", "seed", "width", "height", "steps", "detailer_steps", "cfg",
+                    "sampler_name", "scheduler", "speed_boost", "grow_at_step", "flow_shift")
+APEX_STUDIO_KEYS = ("base_model", "goal", "model_file", "text_encoder", "vae", "speed_ups", "attention",
+                    "fp16_accumulation", "step_cache", "torch_compile", "qwen21_cache", "clip_type", "spectrum")
+
+
+def apex_settings_from_prompt(raw):
+    """Exact APEX Studio + Canvas widget values from the API graph embedded in a PNG: {"canvas": {...}, "studio": {...}}.
+    Only plain values are kept (a value that came from another node is a link, not a setting). {} if there is nothing."""
+    try:
+        graph = json.loads(raw)
+    except Exception:
+        return {}
+    if not isinstance(graph, dict):
+        return {}
+    wanted = {"ApexCanvas": ("canvas", APEX_CANVAS_KEYS), "ApexStudio": ("studio", APEX_STUDIO_KEYS)}
+    found = {}
+    for node in graph.values():
+        if not isinstance(node, dict) or node.get("class_type") not in wanted:
+            continue
+        group, keys = wanted[node["class_type"]]
+        inputs = node.get("inputs")
+        if group in found or not isinstance(inputs, dict):
+            continue
+        values = {k: inputs[k] for k in keys if k in inputs and isinstance(inputs[k], (str, int, float, bool))}
+        if values:
+            found[group] = values
+    return found
+
+
+def apex_lora_names(rows_json):
+    """Names (no folder, no extension) of the LoRAs switched on in a Canvas lora_rows value, like <lora:name> tags."""
+    try:
+        rows = json.loads(rows_json) if isinstance(rows_json, str) else []
+    except Exception:
+        return []
+    names = []
+    for row in rows if isinstance(rows, list) else []:
+        if isinstance(row, dict) and row.get("on", True) and row.get("lora"):
+            names.append(re.sub(r"\.(safetensors|ckpt|pt|pth|bin)$", "", str(row["lora"]).replace("\\", "/").split("/")[-1], flags=re.I))
+    return names
+
+
 def read_image_meta(full_path):
     meta = {"w": 0, "h": 0}
     try:
@@ -265,6 +309,11 @@ def read_image_meta(full_path):
             if chunk:
                 meta["lora_rows"] = chunk
                 meta["loras"] = sorted(set(meta.get("loras", [])) | {r["name"] for r in chunk})
+            graph_raw = im.info.get("prompt")
+            apex = apex_settings_from_prompt(graph_raw) if graph_raw else {}
+            if apex:
+                meta["apex"] = apex
+                meta["loras"] = sorted(set(meta.get("loras", [])) | set(apex_lora_names((apex.get("canvas") or {}).get("lora_rows"))))
     except Exception as error:
         meta["error"] = str(error)[:120]
     return meta
@@ -351,7 +400,7 @@ def list_images(sort="newest", min_rating=0, flag="", q="", collection="", tag="
                      "negative": m.get("negative", ""), "seed": m.get("seed"), "steps": m.get("steps"),
                      "cfg": m.get("cfg"), "sampler": m.get("sampler", ""), "scheduler": m.get("scheduler", ""),
                      "model": m.get("model", ""), "loras": m.get("loras", []),
-                     "lora_rows": m.get("lora_rows", []), **r})
+                     "lora_rows": m.get("lora_rows", []), "apex": m.get("apex", {}), **r})
     keys = {"newest": lambda x: -x["mtime"], "oldest": lambda x: x["mtime"],
             "rating": lambda x: (-x["rating"], -x["elo"], -x["mtime"]),
             "elo": lambda x: (-x["elo"], -x["mtime"]), "name": lambda x: x["name"].lower()}

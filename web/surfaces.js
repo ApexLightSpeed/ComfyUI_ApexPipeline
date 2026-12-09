@@ -562,50 +562,127 @@ export function applyPrompt(node, p) {
   if (p.negative) setW(node, "negative_prompt", p.negative);
   node._apxCtrl?.refresh();
 }
-export function reuseImage(node, item) {
-  const set = (k, v) => { if (v !== undefined && v !== null && v !== "") setW(node, k, v); };
-  set("prompt", item.prompt); set("negative_prompt", item.negative); set("seed", item.seed); set("steps", item.steps); set("cfg", item.cfg);
-  if (item.sampler && comboOptions(node, "sampler_name").includes(item.sampler)) set("sampler_name", item.sampler);
-  if (item.scheduler && comboOptions(node, "scheduler").includes(item.scheduler)) set("scheduler", item.scheduler);
-  const m = /^(\d+)x(\d+)$/.exec(item.size || "") || (item.w ? [null, item.w, item.h] : null);
-  if (m) { set("width", Number(m[1])); set("height", Number(m[2])); }
-  node._apxCtrl?.refresh();
-  reuseLoras(node, item).catch((error) => console.warn("[Apex] could not reuse the LoRAs of this image", error));
-}
-
-/* LoRAs for "Reuse settings". Matching follows loras.py resolve_name (exact, then separator/case-insensitive, then a unique
-   file name), plus a match without the file extension because <lora:name> tags in a prompt carry none. */
-const LORA_EXT = /\.(safetensors|ckpt|pt|pth|bin)$/i;
-const loraKey = (v) => String(v || "").replace(/\\/g, "/").trim().toLowerCase();
+/* "Reuse settings": put an image's settings back on the cards.
+   The exact source is the graph APEX Save (and Canvas drafts) embed in the PNG: item.apex holds the Studio and Canvas
+   widget values. Images without it fall back to what their text metadata recorded (prompt, seed, sampler, LoRA tags).
+   Every file name is matched against what is installed here; whatever isn't found is left as it was and reported. */
+const MODEL_EXT = /\.(safetensors|sft|ckpt|pt|pth|bin|gguf)$/i;
+const fileKey = (v) => String(v || "").replace(/\\/g, "/").trim().toLowerCase();
+const fileLabel = (v) => String(v || "").split(/[\\/]/).pop().replace(MODEL_EXT, "");
 export function matchInstalledLora(file, installed) {
   if (!installed.length) return { value: file, state: "unchecked" };
   if (installed.includes(file)) return { value: file, state: "exact" };
-  const want = loraKey(file), base = want.split("/").pop(), stem = base.replace(LORA_EXT, "");
-  const byPath = installed.find((n) => loraKey(n) === want);
+  const want = fileKey(file), base = want.split("/").pop(), stem = base.replace(MODEL_EXT, "");
+  const byPath = installed.find((n) => fileKey(n) === want);
   if (byPath) return { value: byPath, state: "found" };
-  const byName = installed.filter((n) => loraKey(n).split("/").pop() === base);
+  const byName = installed.filter((n) => fileKey(n).split("/").pop() === base);
   if (byName.length === 1) return { value: byName[0], state: "found" };
-  const byStem = installed.filter((n) => loraKey(n).split("/").pop().replace(LORA_EXT, "") === stem);
+  const byStem = installed.filter((n) => fileKey(n).split("/").pop().replace(MODEL_EXT, "") === stem);
   if (byStem.length === 1) return { value: byStem[0], state: "found" };
   return { value: file, state: byName.length > 1 || byStem.length > 1 ? "ambiguous" : "missing" };
 }
-async function reuseLoras(node, item) {
+const notFound = (hit) => hit.state === "missing" || hit.state === "ambiguous";
+const classOf = (n) => n?.comfyClass || n?.type;
+
+export function findStudio(canvas) {
+  try {
+    const slot = (canvas?.inputs || []).findIndex((i) => i.name === "pipe");
+    const up = slot >= 0 ? canvas.getInputNode?.(slot) : null;
+    if (classOf(up) === "ApexStudio") return up;      // the Studio that feeds this Canvas
+  } catch { /* fall through to a search */ }
+  const all = (app.graph?._nodes || []).filter((n) => classOf(n) === "ApexStudio");
+  return all.find((n) => n.is_selected || n.selected) || all[0] || null;
+}
+
+async function installedLoras() {
+  try { const r = await api.fetchApi("/models/loras"); const list = await r.json(); return Array.isArray(list) ? list.map(String) : []; } catch { return []; }
+}
+
+function canvasValuesFor(item) {
+  const exact = item?.apex?.canvas;
+  if (exact) return { values: { ...exact }, exact: true };
+  const values = { prompt: item.prompt, negative_prompt: item.negative, seed: item.seed, steps: item.steps, cfg: item.cfg, sampler_name: item.sampler, scheduler: item.scheduler };
+  const m = /^(\d+)x(\d+)$/.exec(item.size || "") || (item.w ? [null, item.w, item.h] : null);
+  if (m) { values.width = Number(m[1]); values.height = Number(m[2]); }
+  return { values, exact: false };
+}
+
+function loraSourceFor(item) {
+  const saved = item?.apex?.canvas?.lora_rows;
+  if (typeof saved === "string") {
+    try {
+      const rows = JSON.parse(saved);
+      if (Array.isArray(rows)) return { exact: true, rows: rows.filter((r) => r && typeof r === "object" && r.lora).map((r) => ({ ...r, file: String(r.lora), wasOn: r.on !== false })) };
+    } catch { /* fall back to the text metadata */ }
+  }
   const known = (Array.isArray(item?.lora_rows) ? item.lora_rows : []).filter((r) => r && r.file);
-  if (!known.length) return;   // nothing was recorded for this image: leave the current stack alone
-  let installed = [];
-  try { const r = await api.fetchApi("/models/loras"); const list = await r.json(); installed = Array.isArray(list) ? list.map(String) : []; } catch { /* keep the names as saved */ }
-  const left = [];
-  const rows = known.map((r) => {
-    const hit = matchInstalledLora(String(r.file), installed);
-    const usable = hit.state !== "missing" && hit.state !== "ambiguous";
-    if (!usable) left.push(String(r.name || r.file).split(/[\\/]/).pop().replace(LORA_EXT, ""));
+  return { exact: false, rows: known.map((r) => ({ file: String(r.file), name: r.name, strength: r.strength, wasOn: true })) };
+}
+
+async function reuseLoras(node, item, report) {
+  const { exact, rows: source } = loraSourceFor(item);
+  if (!source.length && !exact) return;      // nothing was recorded for this image: leave the current stack alone
+  const installed = source.length ? await installedLoras() : [];
+  const rows = source.map((r) => {
+    const hit = matchInstalledLora(r.file, installed);
+    const usable = !notFound(hit);
+    if (!usable) report.left.push(`LoRA ${fileLabel(r.name || r.file)}`);
+    const { file, name, wasOn, ...keep } = r;           // keep the row's own other fields (trigger words and so on)
     const strength = Number(r.strength);
     // a file that is not installed is added but switched off: a switched-on missing file would stop the run
-    return { on: usable, lora: hit.value, strength: Number.isFinite(strength) ? Math.round(strength * 100) / 100 : 1 };
+    return { ...keep, on: usable && wasOn, lora: hit.value, strength: Number.isFinite(strength) ? Math.round(strength * 100) / 100 : 1 };
   });
   setW(node, "lora_rows", JSON.stringify(rows));
   node._apxCtrl?.refresh();
-  if (left.length) toast(`${left.length} LoRA${left.length > 1 ? "s" : ""} not found, left switched off: ${left.join(", ")}`);
+  report.loras = rows.filter((r) => r.on).length;
+}
+
+const STUDIO_FILES = { model_file: "diffusion model", text_encoder: "text encoder", vae: "VAE" };
+function reuseStudio(studio, saved, report) {
+  for (const [key, want] of Object.entries(saved)) {
+    const options = comboOptions(studio, key).map(String);
+    if (key in STUDIO_FILES) {
+      if (!options.length) { setW(studio, key, want); continue; }      // list unavailable: keep the saved name
+      const hit = matchInstalledLora(String(want), options);
+      if (notFound(hit)) report.left.push(`${STUDIO_FILES[key]} ${fileLabel(want)}`); else setW(studio, key, hit.value);
+    } else if (options.includes(want)) setW(studio, key, want);
+  }
+  studio._apxCtrl?.refresh();
+  report.studio = true;
+}
+
+function announceReuse(report) {
+  const left = report.left.length ? ` Not installed here, so left as it was: ${report.left.join(", ")}.` : "";
+  if (report.exact) {
+    const parts = ["Canvas", `${report.loras || 0} LoRA${report.loras === 1 ? "" : "s"}`];
+    if (report.studio) parts.push("model, text encoder and VAE"); else parts.push("(no APEX Studio card found, so the model was not changed)");
+    toast(`Reused this image's settings: ${parts.join(", ")}.${left}`);
+  } else {
+    const loras = report.loras ? ` and ${report.loras} LoRA${report.loras === 1 ? "" : "s"}` : "";
+    toast(`Reused the prompt, seed and sampler${loras}. This image has no saved workflow, so its model and VAE could not be restored.${left}`);
+  }
+}
+
+export function reuseImage(node, item) {
+  const { values, exact } = canvasValuesFor(item || {});
+  delete values.lora_rows;
+  for (const [key, value] of Object.entries(values)) {
+    if (value === undefined || value === null) continue;
+    if (value === "" && !(exact && key === "negative_prompt")) continue;       // an exact copy also clears the negative prompt
+    if ((key === "sampler_name" || key === "scheduler") && !comboOptions(node, key).includes(value)) continue;
+    setW(node, key, value);
+  }
+  if (values.seed !== undefined && values.seed !== null) setW(node, "control_after_generate", "fixed");   // keep the reused seed
+  node._apxCtrl?.refresh();
+  const report = { exact, left: [], loras: 0, studio: false };
+  (async () => {
+    try { await reuseLoras(node, item, report); } catch (error) { console.warn("[Apex] could not reuse the LoRAs of this image", error); }
+    try {
+      const studio = item?.apex?.studio ? findStudio(node) : null;
+      if (studio) reuseStudio(studio, item.apex.studio, report);
+    } catch (error) { console.warn("[Apex] could not reuse the model files of this image", error); }
+    announceReuse(report);
+  })();
 }
 
 /* ------------------------------------------------------------------ every card: status chip + "switched off" banner */

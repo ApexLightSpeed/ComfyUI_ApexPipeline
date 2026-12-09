@@ -87,4 +87,26 @@ assert {i["path"]: i for i in lib.list_images()["items"]}["a_00001.png"]["lora_r
 idx = lib.INDEX.load()["files"]; idx["d_00001.png"].pop("v"); idx["d_00001.png"]["meta"].pop("lora_rows")
 assert lib.refresh_index()["d_00001.png"]["v"] == lib.META_VERSION and lib.refresh_index()["d_00001.png"]["meta"]["lora_rows"] == rows
 
+# --- exact APEX settings from the embedded API graph (the reliable source for "Reuse settings") -----------------------
+graph = {"1": {"class_type": "ApexStudio", "inputs": {"base_model": "Krea 2 (Turbo)", "goal": "Optimal", "model_file": "krea\\k2_turbo.safetensors",
+                                                     "text_encoder": "qwen3vl.safetensors", "vae": "qwen_image_vae.safetensors", "speed_ups": "Auto",
+                                                     "clip_type": "krea2", "spectrum": "off", "unrelated": 1}},
+         "2": {"class_type": "ApexCanvas", "inputs": {"pipe": ["1", 0], "prompt": "a red barn", "negative_prompt": "blurry", "seed": 7, "width": 896,
+                                                     "height": 1344, "steps": 12, "detailer_steps": 9, "cfg": 1.0, "sampler_name": "euler",
+                                                     "scheduler": "simple", "speed_boost": True, "grow_at_step": 4, "flow_shift": 4.0,
+                                                     "lora_rows": json.dumps([{"on": True, "lora": "style\\detail.safetensors", "strength": 0.8},
+                                                                              {"on": False, "lora": "off_one.safetensors", "strength": 1}])}},
+         "3": {"class_type": "KSampler", "inputs": {"seed": 1}}}
+got = lib.apex_settings_from_prompt(json.dumps(graph))
+assert got["studio"]["model_file"] == "krea\\k2_turbo.safetensors" and got["studio"]["vae"] == "qwen_image_vae.safetensors" and "unrelated" not in got["studio"], got
+assert got["canvas"]["seed"] == 7 and got["canvas"]["flow_shift"] == 4.0 and "pipe" not in got["canvas"], got   # links are not settings
+assert lib.apex_settings_from_prompt("not json") == {} and lib.apex_settings_from_prompt("[1]") == {} and lib.apex_settings_from_prompt("{}") == {}
+assert lib.apex_lora_names(got["canvas"]["lora_rows"]) == ["detail"] and lib.apex_lora_names("junk") == []   # only switched-on rows, no folder/extension
+info = PngImagePlugin.PngInfo(); info.add_text("prompt", json.dumps(graph))
+Image.new("RGB", (64, 48), "white").save(os.path.join(out, "e_00001.png"), pnginfo=info)
+item = {i["path"]: i for i in lib.list_images()["items"]}["e_00001.png"]
+assert item["apex"]["studio"]["text_encoder"] == "qwen3vl.safetensors" and item["apex"]["canvas"]["width"] == 896, item
+assert "detail" in item["loras"] and lib.list_images(q="detail")["total"] >= 1
+assert {i["path"]: i for i in lib.list_images()["items"]}["a_00001.png"]["apex"] == {}                  # no embedded graph: nothing invented
+
 print("library: all tests passed")

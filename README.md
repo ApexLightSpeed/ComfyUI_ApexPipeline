@@ -261,14 +261,17 @@ When you report a problem, include your ComfyUI version and the whole console tr
 
 <br>
 
-APEX is new, so here's the honest picture. Checked so far, without a GPU:
+APEX is new, so here's the honest picture.
+
+I've run all seven workflows start to finish in ComfyUI on my own machine: generating, the before/after sliders, Face, Eye and Hand Fix, Inpaint, Outpaint and Upscale. That's one person's setup so far, so your results may differ.
+
+Also checked without a GPU:
 
 - Every call APEX makes into Lonecatone's nodes was checked against their schemas (LC123 1.58.1, MaskMaker 0.29.26, Vision 1.6.46): input names, required inputs, combo values, number ranges, output slots and socket types.
 - All seven workflows were checked for links, slots, types and widget order.
-- The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) has tests.
-- The interface was rendered in a headless browser with no console errors.
+- The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) and "Reuse settings" have tests.
 
-Still being tested on a real GPU: full generations, the Canvas defaults (12 steps, 9 detailer steps, flow shift 4), Pause and Re-roll on a live run, Upscale, Inpaint, Outpaint, Identity Edit and the Nodes 2.0 interface. If something misbehaves, an [issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) with the console log helps a lot.
+Less tested: the style presets (Photo, Anime, 3D) are starting points that haven't been tuned on many images, Identity Edit has had the least use, and the Nodes 2.0 interface is newer than the classic one. If something misbehaves, an [issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) with the console log helps a lot.
 
 </details>
 
