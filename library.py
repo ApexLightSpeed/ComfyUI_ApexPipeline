@@ -366,6 +366,42 @@ def refresh_index(max_seconds=20.0):
     return idx
 
 
+DRAFT_FOLDER = "APEX/drafts"    # where Canvas saves its drafts (output.py passes the same folder)
+DRAFT_KEEP = 20                 # newest drafts kept on disk
+
+
+def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
+    """Keep the drafts folder from growing for ever. Canvas saves a draft of every picture it makes; this is called just
+    before a new one is written, so afterwards the folder holds `keep` files at most. Only files inside that one folder are
+    ever looked at. A draft you did anything with in the library (star rating, pick, tags, notes, a collection) is never
+    removed. If the ratings cannot be read, nothing is removed. -> how many files were removed."""
+    _, out_dir = _dirs()
+    root = os.path.join(out_dir, *folder.split("/"))
+    try:
+        names = [n for n in os.listdir(root) if n.lower().endswith(IMAGE_EXT) and os.path.isfile(os.path.join(root, n))]
+    except OSError:
+        return 0
+    if len(names) < keep:
+        return 0
+    path = RATINGS._path()
+    try:
+        marks = (json.load(open(path, encoding="utf-8")).get("images", {}) if os.path.exists(path) else {})
+    except Exception:
+        return 0            # cannot tell what you rated: remove nothing
+    names.sort(key=lambda n: os.path.getmtime(os.path.join(root, n)), reverse=True)    # newest first
+    removed = 0
+    for name in names[max(keep - 1, 0):]:                                            # the new draft takes one place
+        mark = marks.get(f"{folder}/{name}") or {}
+        if mark.get("rating") or mark.get("flag") == "pick" or mark.get("tags") or mark.get("notes") or mark.get("collections"):
+            continue
+        try:
+            os.remove(os.path.join(root, name))
+            removed += 1
+        except OSError:
+            pass
+    return removed
+
+
 def _rating_of(rel):
     r = RATINGS.load()["images"].get(rel, {})
     return {"rating": int(r.get("rating", 0)), "flag": r.get("flag", ""), "tags": r.get("tags", []),

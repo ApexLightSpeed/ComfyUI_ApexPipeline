@@ -1,0 +1,47 @@
+"""Offline tests for drafts housekeeping: the drafts folder stays small, and nothing you kept is removed."""
+import os, sys, tempfile, types, json, importlib.util
+from pathlib import Path
+from PIL import Image
+
+tmp = tempfile.mkdtemp()
+user, out = os.path.join(tmp, "user"), os.path.join(tmp, "output")
+os.makedirs(os.path.join(out, "APEX", "drafts")); os.makedirs(os.path.join(user, "default", "apex"))
+fp = types.ModuleType("folder_paths"); fp.get_user_directory = lambda: user; fp.get_output_directory = lambda: out
+sys.modules["folder_paths"] = fp; sys.modules["server"] = types.ModuleType("server")
+spec = importlib.util.spec_from_file_location("lib", Path(__file__).resolve().parents[1] / "library.py")
+lib = importlib.util.module_from_spec(spec); spec.loader.exec_module(lib)
+D = os.path.join(out, "APEX", "drafts")
+
+def make(folder, name, age):
+    path = os.path.join(folder, name); Image.new("RGB", (8, 8)).save(path) if name.endswith(".png") else open(path, "w").write("x")
+    t = 1_800_000_000 - age; os.utime(path, (t, t)); return path
+def left(): return sorted(n for n in os.listdir(D))
+def fresh():
+    for n in os.listdir(D): os.remove(os.path.join(D, n))
+    for i in range(25): make(D, f"APEX_draft_{i:02d}.png", age=(25 - i) * 10)      # draft_24 is the newest
+
+# 1) over the limit: the newest keep-1 stay (room for the new draft), the rest go; files elsewhere are untouched
+fresh(); other = make(out, "final_00001.png", 9999); note = make(D, "readme.txt", 9999)
+assert lib.prune_drafts(keep=20) == 6, "25 files, 19 stay -> 6 removed"
+assert left() == sorted([f"APEX_draft_{i:02d}.png" for i in range(6, 25)] + ["readme.txt"]), left()
+assert os.path.exists(other) and os.path.exists(note)
+# 2) under the limit: nothing happens
+assert lib.prune_drafts(keep=20) == 0 and lib.prune_drafts(keep=100) == 0
+# 3) anything you did something with survives
+fresh()
+json.dump({"images": {
+    "APEX/drafts/APEX_draft_00.png": {"rating": 4}, "APEX/drafts/APEX_draft_01.png": {"flag": "pick"},
+    "APEX/drafts/APEX_draft_02.png": {"tags": ["keeper"]}, "APEX/drafts/APEX_draft_03.png": {"notes": "n"},
+    "APEX/drafts/APEX_draft_04.png": {"collections": ["c1"]},
+    "APEX/drafts/APEX_draft_05.png": {"flag": "reject", "rating": 0}}}, open(lib.RATINGS._path(), "w"))
+removed = lib.prune_drafts(keep=20)
+assert all(os.path.exists(os.path.join(D, f"APEX_draft_{i:02d}.png")) for i in range(5)), left()      # the five kept ones
+assert not os.path.exists(os.path.join(D, "APEX_draft_05.png")), "a rejected, unrated draft may go"
+assert removed == 1 and len(left()) == 24, (removed, len(left()))
+# 4) unreadable ratings: remove nothing
+fresh(); open(lib.RATINGS._path(), "w").write("{ not json")
+assert lib.prune_drafts(keep=20) == 0 and len(left()) == 25
+# 5) no drafts folder: nothing to do
+os.rmdir(D) if not os.listdir(D) else [os.remove(os.path.join(D, n)) for n in os.listdir(D)] and os.rmdir(D)
+assert lib.prune_drafts(keep=20) == 0
+print("drafts: all tests passed")

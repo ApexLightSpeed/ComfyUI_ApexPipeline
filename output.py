@@ -69,6 +69,11 @@ def add_draft_save(g, image, pipe):
     Lonecatone's save numbers its own files, so a repeated seed never overwrites an earlier draft.
     The workflow is embedded, so "Reuse settings" can restore a draft exactly and the draft carries the workflow credit."""
     require_upstream("LCSaveImage", "LCSaveImageMetadata")
+    try:   # keep the drafts folder small; housekeeping must never stop a generation
+        from . import library
+        library.prune_drafts(folder=DRAFT_FOLDER)
+    except Exception:
+        pass
     g.node("LCSaveImage", images=image, filename="APEX_draft_%seed", path=DRAFT_FOLDER, format="png", quality=95,
            embed_workflow=True, embed_civitai=True, hash_resources=False, metadata=stamped_metadata(g, pipe))
 
