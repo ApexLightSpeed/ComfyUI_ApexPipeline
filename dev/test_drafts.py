@@ -41,6 +41,23 @@ assert removed == 1 and len(left()) == 24, (removed, len(left()))
 # 4) unreadable ratings: remove nothing
 fresh(); open(lib.RATINGS._path(), "w").write("{ not json")
 assert lib.prune_drafts(keep=20) == 0 and len(left()) == 25
+# 6) liking: any image can be liked; it is a filter; a liked draft is never pruned; unliking makes it prunable again
+fresh()
+if os.path.exists(lib.RATINGS._path()): os.remove(lib.RATINGS._path())
+lib.RATINGS.data = None                                          # forget the cached ratings of the earlier steps
+drafts = lambda **kw: [i["path"] for i in lib.list_images(**kw)["items"] if i["path"].startswith("APEX/drafts/")]
+r = lib.rate("APEX/drafts/APEX_draft_00.png", liked=True)
+assert r["liked"] is True and lib.rate("APEX/drafts/APEX_draft_01.png", rating=3)["liked"] is False      # liked is its own mark
+assert lib.rate("APEX/drafts/APEX_draft_01.png", liked=None)["liked"] is False                         # None = leave as is
+assert [i["path"] for i in lib.list_images(liked=True)["items"]] == ["APEX/drafts/APEX_draft_00.png"]
+assert len(drafts()) == 25 and len(drafts(liked=False)) == 25 and drafts(liked=True) == ["APEX/drafts/APEX_draft_00.png"]
+assert lib.prune_drafts(keep=20) == 4                          # 6 oldest are candidates; draft_00 (liked) and draft_01 (rated) stay
+assert os.path.exists(os.path.join(D, "APEX_draft_00.png")) and os.path.exists(os.path.join(D, "APEX_draft_01.png")) and len(left()) == 21      # kept ones may go over the limit
+lib.rate("APEX/drafts/APEX_draft_00.png", liked=False)
+fresh(); lib.refresh_index()
+assert lib.rate("APEX/drafts/APEX_draft_00.png", liked=False)["liked"] is False
+assert lib.prune_drafts(keep=20) == 5 and not os.path.exists(os.path.join(D, "APEX_draft_00.png"))   # draft_01 is still rated
+
 # 5) no drafts folder: nothing to do
 os.rmdir(D) if not os.listdir(D) else [os.remove(os.path.join(D, n)) for n in os.listdir(D)] and os.rmdir(D)
 assert lib.prune_drafts(keep=20) == 0

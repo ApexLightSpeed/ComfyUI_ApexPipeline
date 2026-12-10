@@ -373,8 +373,8 @@ DRAFT_KEEP = 20                 # newest drafts kept on disk
 def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
     """Keep the drafts folder from growing for ever. Canvas saves a draft of every picture it makes; this is called just
     before a new one is written, so afterwards the folder holds `keep` files at most. Only files inside that one folder are
-    ever looked at. A draft you did anything with in the library (star rating, pick, tags, notes, a collection) is never
-    removed. If the ratings cannot be read, nothing is removed. -> how many files were removed."""
+    ever looked at. A draft you did anything with in the library (liked it, star rating, pick, tags, notes, a collection)
+    is never removed. If the ratings cannot be read, nothing is removed. -> how many files were removed."""
     _, out_dir = _dirs()
     root = os.path.join(out_dir, *folder.split("/"))
     try:
@@ -392,7 +392,8 @@ def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
     removed = 0
     for name in names[max(keep - 1, 0):]:                                            # the new draft takes one place
         mark = marks.get(f"{folder}/{name}") or {}
-        if mark.get("rating") or mark.get("flag") == "pick" or mark.get("tags") or mark.get("notes") or mark.get("collections"):
+        if (mark.get("liked") or mark.get("rating") or mark.get("flag") == "pick" or mark.get("tags") or mark.get("notes")
+                or mark.get("collections")):
             continue
         try:
             os.remove(os.path.join(root, name))
@@ -406,11 +407,11 @@ def _rating_of(rel):
     r = RATINGS.load()["images"].get(rel, {})
     return {"rating": int(r.get("rating", 0)), "flag": r.get("flag", ""), "tags": r.get("tags", []),
             "notes": r.get("notes", ""), "elo": round(float(r.get("elo", ELO_START)), 1),
-            "duels": int(r.get("duels", 0)), "collections": r.get("collections", [])}
+            "duels": int(r.get("duels", 0)), "collections": r.get("collections", []), "liked": bool(r.get("liked"))}
 
 
 def list_images(sort="newest", min_rating=0, flag="", q="", collection="", tag="", unrated=False, offset=0, limit=120,
-                refresh=True):
+                refresh=True, liked=False):
     idx = refresh_index() if refresh else INDEX.load()["files"]
     rows, needle = [], str(q or "").lower().strip()
     for rel, e in idx.items():
@@ -421,6 +422,8 @@ def list_images(sort="newest", min_rating=0, flag="", q="", collection="", tag="
         if unrated and r["rating"]:
             continue
         if flag and r["flag"] != flag:
+            continue
+        if liked and not r["liked"]:
             continue
         if collection and collection not in r["collections"]:
             continue
@@ -461,6 +464,8 @@ def rate(rel, **fields):
             r["tags"] = _clean_tags(fields["tags"])
         if "notes" in fields and fields["notes"] is not None:
             r["notes"] = str(fields["notes"])[:2000]
+        if "liked" in fields and fields["liked"] is not None:
+            r["liked"] = bool(fields["liked"])
         RATINGS.save()
     return {"path": rel, **_rating_of(rel)}
 
@@ -682,7 +687,8 @@ def _register_routes():
             sort=q.get("sort", "newest"), min_rating=int(q.get("min_rating", 0) or 0), flag=q.get("flag", ""),
             q=q.get("q", ""), collection=q.get("collection", ""), tag=q.get("tag", ""),
             unrated=q.get("unrated") == "1", offset=int(q.get("offset", 0) or 0),
-            limit=min(500, int(q.get("limit", 120) or 120)), refresh=q.get("refresh", "1") != "0"))
+            limit=min(500, int(q.get("limit", 120) or 120)), refresh=q.get("refresh", "1") != "0",
+            liked=q.get("liked") == "1"))
         return web.json_response(result)
 
     @routes.get(P + "/thumb")
@@ -701,7 +707,7 @@ def _register_routes():
     async def rate_post(request):
         b = await body(request)
         return web.json_response(rate(b.get("path"), rating=b.get("rating"), flag=b.get("flag"), tags=b.get("tags"),
-                                      notes=b.get("notes")))
+                                      notes=b.get("notes"), liked=b.get("liked")))
 
     @routes.get(P + "/collections")
     @guard

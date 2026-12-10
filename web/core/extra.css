@@ -166,3 +166,14 @@
 .apx-modehint:empty, .apx-note:empty { display: none; }
 .apx-status[hidden] { display: none; }
 .apx-cardstrip:not(:has(.apx-status:not([hidden]), .apx-offbanner:not([hidden]))) { display: none; }
+
+/* Hearts: like a picture to keep it for good (a liked draft is never removed by the drafts limit). Outline until liked. */
+.apx-gcard-heart { position: absolute; top: 6px; left: 6px; z-index: 2; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border-radius: 50%;
+  background: rgba(5, 6, 10, .66); border: 1px solid var(--apx-hair); color: #c9ccd4; cursor: pointer; opacity: 0; transition: opacity .12s ease, color .12s ease, transform .12s ease; }
+.apx-gcard:hover .apx-gcard-heart, .apx-gcard:focus-within .apx-gcard-heart, .apx-gcard-heart.is-liked { opacity: 1; }
+.apx-gcard-heart:hover { transform: scale(1.1); color: #ff93a1; }
+.apx-gcard-heart.is-liked { color: #ef7a8b; border-color: rgba(239, 122, 139, .5); }
+.apx-gcard-heart svg path, .apx-heartbtn svg path, .apx-btn-heartlike svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.apx-gcard-heart.is-liked svg path, .apx-heartbtn.is-active svg path, .apx-btn-heartlike.is-liked svg path { fill: currentColor; }
+.apx-heartbtn.is-active { color: #ef7a8b; border-color: rgba(239, 122, 139, .5); background: rgba(239, 122, 139, .12); box-shadow: none; }
+.apx-heartbtn:disabled { opacity: .4; cursor: default; }

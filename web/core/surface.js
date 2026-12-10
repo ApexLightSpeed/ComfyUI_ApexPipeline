@@ -75,7 +75,8 @@ export function mountSurface(node, spec) {
     node,
     el,
     kind: spec.kind,
-    props: uiProps(node),
+    // always the node's current properties: ComfyUI replaces that object while a workflow loads, so a reference taken at build time goes stale
+    get props() { return uiProps(node); },
     signal: abort.signal,
     refreshers: [],
     resizeHandlers: [],

@@ -259,6 +259,16 @@ const firstImage = (msg, key) => {
 };
 const abs = (descriptor) => (descriptor ? new URL(imageUrl(descriptor), window.location.href).href : "");
 
+/* Liking a Canvas draft. Canvas saves each picture to output/APEX/drafts and the save reports the file against the card, so the
+   heart knows which file it is liking. A liked draft is kept for good and listed under "Liked" in the library. */
+async function libCall(path, body) {
+  const response = await api.fetchApi("/apex/library" + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error || `Library request failed (${response.status})`);
+  return data;
+}
+const draftPath = (d) => (d && d.type === "output" && /^APEX\/drafts$/i.test(String(d.subfolder || "").replace(/\\/g, "/")) ? `APEX/drafts/${d.filename}` : "");
+
 /* ------------------------------------------------------------------ stage / edit cards */
 function buildStage(ctrl, spec) {
   const refreshers = [];
@@ -380,6 +390,34 @@ function buildCanvas(ctrl) {
   const go = () => (canvasHolding(node) === false ? queueRaw(ctrl) : queueTo(ctrl));
   const gen = button("Generate", go, { kind: "primary", iconName: "play" });
   const gen2 = button("New seed + generate", () => { setW(node, "seed", Math.floor(Math.random() * 4294967295)); refreshers.forEach((r) => r()); go(); }, { kind: "ghost", iconName: "dice", title: "New random seed, then generate" });
+  let draft = "", liked = false;
+  const heart = iconButton("heart", async () => {
+    if (!draft) return;
+    try {
+      const next = !liked;
+      await libCall("/rate", { path: draft, liked: next });
+      liked = next; paintHeart();
+      if (next) toast("Liked. Kept in your library for good");
+    } catch (error) { toast(error.message); }
+  }, { title: "Like this picture" });
+  heart.classList.add("apx-heartbtn");
+  const lookUpLiked = () => {
+    const wanted = draft;
+    if (wanted) libCall(`/images?q=${encodeURIComponent(wanted.split("/").pop())}&limit=20&refresh=0`)
+      .then((found) => { if (wanted === draft) { liked = !!found.items?.find((i) => i.path === wanted)?.liked; paintHeart(); } }).catch(() => { /* the heart stays unlit */ });
+  };
+  const paintHeart = () => {
+    const saved = remembered(ctrl).draft || "";    // read now, not at build time: a workflow's saved properties arrive after the card is built
+    if (saved !== draft) { draft = saved; liked = false; lookUpLiked(); }
+    const off = getW(node, "save_drafts", true) === false;
+    heart.disabled = !draft || off;
+    heart.classList.toggle("is-active", liked && !heart.disabled);
+    heart.setAttribute("aria-pressed", liked ? "true" : "false");
+    heart.title = off ? "Turn on “Save drafts to library” to like pictures" : !draft ? "Make a picture, then like it to keep it for good"
+      : liked ? "Liked: kept for good. Click to unlike" : "Like this picture: keep it for good and find it under Liked in the library";
+    heart.setAttribute("aria-label", heart.title);
+  };
+  refreshers.push(paintHeart); paintHeart();
   const paintGen = () => {
     const runsOn = canvasHolding(node) === false;
     gen.querySelector("span").textContent = runsOn ? "Generate + continue" : "Generate";
@@ -387,7 +425,7 @@ function buildCanvas(ctrl) {
   };
   refreshers.push(paintGen); paintGen();
   const res = plate("Result");
-  res.body.append(frame, h("div", { class: "apx-stage-actions" }, gen, gen2, cap), pauseToggle(ctrl, refreshers));
+  res.body.append(frame, h("div", { class: "apx-stage-actions" }, gen, gen2, heart, cap), pauseToggle(ctrl, refreshers));
   const draftCtl = control(ctrl, "save_drafts", refreshers, "Save drafts to library");
   if (draftCtl) res.body.append(field("Save drafts to library", draftCtl),
     h("div", { class: "apx-modehint" }, "Every Canvas picture is saved to output/APEX/drafts, so it shows in the library even if you pause here."));
@@ -421,6 +459,8 @@ function buildCanvas(ctrl) {
   ctrl.onExecuted = (msg) => {
     const d = firstImage(msg, "images");
     if (d) { remember(ctrl, { img: d }); img.src = abs(d); }
+    const saved = draftPath(d);
+    if (saved && saved !== draft) { remember(ctrl, { draft: saved }); paintHeart(); }
   };
   const last = remembered(ctrl).img; if (last) img.src = abs(last);
   ctrl.onRefresh(() => refreshers.forEach((r) => r()));

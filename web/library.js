@@ -97,7 +97,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
 
   /* ===================== GALLERY ===================== */
   function galleryView(root) {
-    const st = { sort: "newest", q: "", minRating: 0, flag: "", unrated: false, collection: "", tag: "", items: [], total: 0,
+    const st = { sort: "newest", q: "", minRating: 0, flag: "", unrated: false, collection: "", tag: "", liked: false, items: [], total: 0,
       selected: null, limit: 160, loading: false, collections: [] };
     const side = h("div", { class: "apx-lib-side" });
     const grid = h("div", { class: "apx-grid" });
@@ -116,6 +116,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       h("div", { class: "apx-lib-split" }, scroll, detail)));
 
     const SMART = [["", "All images", () => { st.minRating = 0; st.flag = ""; st.unrated = false; }],
+      ["liked", "♥ Liked", () => { st.minRating = 0; st.flag = ""; st.unrated = false; st.liked = true; }],
       ["unrated", "Unrated", () => { st.minRating = 0; st.flag = ""; st.unrated = true; }],
       ["r4", "4★ and up", () => { st.minRating = 4; st.flag = ""; st.unrated = false; }],
       ["r5", "5★ only", () => { st.minRating = 5; st.flag = ""; st.unrated = false; }],
@@ -127,7 +128,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       clear(side);
       const sm = h("div", { class: "apx-chiprow" });
       for (const [id, label, apply] of SMART) {
-        sm.append(h("button", { class: "apx-chip2" + (smart === id ? " is-active" : ""), type: "button", onclick: () => { smart = id; apply(); st.collection = ""; load(true); paintSide(); } }, label));
+        sm.append(h("button", { class: "apx-chip2" + (smart === id ? " is-active" : ""), type: "button", onclick: () => { smart = id; st.liked = false; apply(); st.collection = ""; load(true); paintSide(); } }, label));
       }
       side.append(h("div", {}, h("h4", { class: "apx-lib-h" }, "Smart filters"), sm));
       const cols = h("div", { class: "apx-chiprow" });
@@ -147,7 +148,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
         if (name && name.trim()) { await call("/collections", { method: "POST", body: { name } }); await loadCollections(); }
       }, { kind: "quiet", iconName: "plus" });
       side.append(h("div", {}, h("h4", { class: "apx-lib-h" }, "My collections"), st.collections.length ? cols : h("div", { class: "apx-modehint" }, "Group your favourites into albums. Right-click a collection to rename or delete it."), add));
-      side.append(h("div", { class: "apx-modehint" }, "Keys: 1–5 rate · 0 clear · P pick · X reject · ←/→ move"));
+      side.append(h("div", { class: "apx-modehint" }, "Keys: 1–5 rate · 0 clear · P pick · X reject · L like · ←/→ move"));
     }
     async function loadCollections() {
       try { st.collections = (await call("/collections")).collections; } catch { st.collections = []; }
@@ -160,7 +161,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       count.textContent = "Scanning…";
       try {
         const q = new URLSearchParams({ sort: st.sort, q: st.q, min_rating: st.minRating, flag: st.flag, collection: st.collection, tag: st.tag,
-          unrated: st.unrated ? "1" : "0", offset: reset ? 0 : st.items.length, limit: st.limit });
+          unrated: st.unrated ? "1" : "0", liked: st.liked ? "1" : "0", offset: reset ? 0 : st.items.length, limit: st.limit });
         const data = await call("/images?" + q.toString());
         st.items = reset ? data.items : st.items.concat(data.items);
         st.total = data.total;
@@ -191,6 +192,9 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       const el = h("div", { class: "apx-gcard" + (st.selected?.path === item.path ? " is-selected" : ""), tabindex: "0", role: "button", "aria-label": item.name,
         onclick: () => select(item), ondblclick: () => window.open(viewUrl(item.path), "_blank") },
         h("img", { src: thumbUrl(item.path), loading: "lazy", alt: item.name, draggable: false }),
+        h("button", { class: "apx-gcard-heart" + (item.liked ? " is-liked" : ""), type: "button", "aria-label": "Like", "aria-pressed": item.liked ? "true" : "false",
+          title: item.liked ? "Liked: kept for good. Click to unlike" : "Like: keep this picture for good",
+          onclick: (e) => { e.stopPropagation(); patch(item, { liked: !item.liked }); } }, icon("heart", 14)),
         item.flag ? h("span", { class: "apx-gcard-flag" + (item.flag === "reject" ? " is-reject" : "") }, item.flag.toUpperCase()) : null,
         h("div", { class: "apx-gcard-foot" }, stars(item.rating, null), item.duels ? h("span", { class: "apx-gcard-elo" }, String(Math.round(item.elo))) : null));
       el._path = item.path;
@@ -220,7 +224,9 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       const rating = stars(item.rating, (v) => patch(item, { rating: v }), { large: true });
       const flagRow = h("div", { class: "apx-btnrow" },
         button("Pick", () => patch(item, { flag: item.flag === "pick" ? "" : "pick" }), { kind: item.flag === "pick" ? "primary" : "ghost" }),
-        button("Reject", () => patch(item, { flag: item.flag === "reject" ? "" : "reject" }), { kind: item.flag === "reject" ? "danger" : "ghost" }));
+        button("Reject", () => patch(item, { flag: item.flag === "reject" ? "" : "reject" }), { kind: item.flag === "reject" ? "danger" : "ghost" }),
+        button(item.liked ? "Liked" : "Like", () => patch(item, { liked: !item.liked }), { kind: item.liked ? "primary" : "ghost", iconName: "heart",
+          title: "Keep this picture for good and find it under Liked" }));
       const tags = h("input", { class: "apx-text", value: (item.tags || []).join(", "), placeholder: "portrait, golden hour, keeper…", "aria-label": "Tags" });
       tags.addEventListener("change", () => patch(item, { tags: tags.value.split(",").map((t) => t.trim()).filter(Boolean) }), { signal });
       const notes = h("textarea", { class: "apx-textarea", rows: 3, placeholder: "What worked? What would you change?", spellcheck: "false" });
@@ -261,6 +267,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       if (/^[0-5]$/.test(key)) { e.preventDefault(); patch(st.selected, { rating: Number(key) }); }
       else if (key === "p") patch(st.selected, { flag: st.selected.flag === "pick" ? "" : "pick" });
       else if (key === "x") patch(st.selected, { flag: st.selected.flag === "reject" ? "" : "reject" });
+      else if (key === "l") patch(st.selected, { liked: !st.selected.liked });
       else if (key === "arrowright" || key === "arrowleft") {
         e.preventDefault();
         const i = st.items.findIndex((x) => x.path === st.selected.path);
