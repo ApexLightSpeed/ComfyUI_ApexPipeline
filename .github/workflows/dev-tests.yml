@@ -41,6 +41,12 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Install JavaScript parser
+        run: npm install --no-save acorn acorn-walk
+
+      - name: JavaScript names are all defined
+        run: node dev/check_js_names.mjs $(find web -name '*.js' | sort)
+
       - name: JavaScript tests
         run: |
           set -e

@@ -94,7 +94,7 @@ def check(path):
             problems.append(f"{name}: not inside {ROOT_NAME}/")
         if "__pycache__" in name or name.endswith((".pyc", ".pyo")):
             problems.append(f"{name}: cache file")
-        if name.startswith((f"{ROOT_NAME}/dev/", f"{ROOT_NAME}/.git/", f"{ROOT_NAME}/.github/")):
+        if name.startswith((f"{ROOT_NAME}/dev/", f"{ROOT_NAME}/.git/", f"{ROOT_NAME}/.github/", f"{ROOT_NAME}/.superpowers/")):
             problems.append(f"{name}: development file")
     for required in REQUIRED:
         if f"{ROOT_NAME}/{required}" not in names:

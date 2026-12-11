@@ -38,6 +38,15 @@ def main():
         checks.append((test.name, [args.python, str(test)]))
     for test in sorted(DEV.glob("test_*.mjs")):
         checks.append((test.name, [args.node, str(test)]))
+    acorn = ROOT / "node_modules" / "acorn" / "dist" / "acorn.mjs"
+    walk = ROOT / "node_modules" / "acorn-walk" / "dist" / "walk.mjs"
+    if acorn.exists() and walk.exists():
+        os.environ["ACORN"], os.environ["ACORN_WALK"] = str(acorn), str(walk)
+    if os.environ.get("ACORN") and os.environ.get("ACORN_WALK"):
+        js = sorted(str(p) for p in (ROOT / "web").rglob("*.js"))
+        checks.append(("check_js_names.mjs", [args.node, str(DEV / "check_js_names.mjs"), *js]))
+    else:
+        print("note: check_js_names.mjs skipped (npm install --no-save acorn acorn-walk, or set ACORN and ACORN_WALK)")
     checks.append(("check_workflows.py", [args.python, str(DEV / "check_workflows.py")]))
     checks.append(("build_zip.py --check", [args.python, str(DEV / "build_zip.py"), "--check"]))
 

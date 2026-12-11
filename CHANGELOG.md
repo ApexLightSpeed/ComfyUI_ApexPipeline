@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.2.3
+
+A fix release. No node input changed, so saved workflows keep working.
+
+- **Registry security flag cleared.** The scan flagged the text `.bind(` in the browser code. It is gone.
+- **Before/after slider is back** after every fix, edit and upscale stage, including when you re-roll or run to one stage. The compare node now sits in the stage's own output path, and its images are sent straight to the card.
+- **Canvas → Save works** when no Checkpoint follows the Canvas: Generate runs the whole workflow. A new **Save** button keeps the current picture.
+- **Older LC123 versions** without `hash_resources` or metadata on LC Save Image still save. A draft that cannot be saved never fails a Canvas run.
+- **Prompt boxes take a full row** on Fix, Inpaint, Outpaint, Identity Edit and the Mask and Vision cards, with one more line of room.
+- **Full Workflow reads left to right.**
+- **Library:** a hand-edited Elo can no longer break a duel or its undo, and importing a plain list of prompts works.
+- **Studio starts on an installed model file** when one exists, not on the download entry.
+- Removed the unused timing panel, and added tests for each fix. The JavaScript name check now runs with the test suite and in CI.
+
 ## 3.2.2
 
 A layout and library release. No node input changed, so saved workflows keep working.

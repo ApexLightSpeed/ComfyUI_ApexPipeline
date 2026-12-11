@@ -51,7 +51,7 @@ git clone https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline zz_apex_pipelin
 
 Then restart ComfyUI and hard-refresh the browser (Ctrl+F5).
 
-**No terminal? Use the ZIP.** Download `apex.zip`, and unzip it into `custom_nodes`. It makes a folder named `apex`. Restart ComfyUI, then press Ctrl+F5 in the browser. To update, unzip the new `apex.zip` over the old folder.
+**No terminal? Use the ZIP.** Download [apex.zip](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/releases/latest/download/apex.zip), and unzip it into `custom_nodes`. It makes a folder named `apex`. Restart ComfyUI, then press Ctrl+F5 in the browser. To update, unzip the new `apex.zip` over the old folder.
 
 > [!NOTE]
 > Folder name: the git route above uses **`zz_apex_pipeline`**, the ZIP makes **`apex`**. Both work. The `zz_` only makes ComfyUI load APEX after Lonecatone's packs. If the model dropdowns are empty right after the first start, rename the folder to `zz_apex_pipeline` and restart ComfyUI once. If you already have the two Lonecatone packs, skip those two git lines.
@@ -244,7 +244,7 @@ The model pickers list only files that are actually installed, and you can brows
 
 **Two copies of APEX.** Delete the older one. See the note under Install.
 
-**No before/after slider after a run.** The slider relies on Lonecatone's compare node reporting its two images. Open an issue with a screenshot.
+**No before/after slider after a run.** Fixed in 3.2.3. If it still happens, open an issue with a screenshot.
 
 **A small thumbnail still shows under a card.** Check the browser console for `[Apex]` errors and open an issue with a screenshot. It's meant to be hidden in both the classic and Nodes 2.0 interfaces.
 
@@ -269,6 +269,7 @@ This release was checked without a GPU. It has not been run start to finish on e
 
 Checked without a GPU:
 
+- 3.2.3 fixed the missing before/after slider and the Comfy Registry security flag. The slider fix is checked by tests of the graph wiring and of the event routing; it has not yet been watched on a real run.
 - Every call APEX makes into Lonecatone's nodes was checked against their schemas (LC123 1.58.1, MaskMaker 0.29.26, Vision 1.6.46): input names, required inputs, combo values, number ranges, output slots and socket types.
 - All seven workflows were checked for links, slots, types and widget order.
 - The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) and "Reuse settings" have tests. The card layout is rendered headless and checked for console errors.

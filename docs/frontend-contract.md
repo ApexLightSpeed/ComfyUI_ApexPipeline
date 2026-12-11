@@ -4,8 +4,9 @@ APEX cards are DOM elements inside a ComfyUI node. This file lists what the host
 It exists because these rules were learned by measuring the real frontend, and a change in the host can break a card
 without an error.
 
-Tested on: ComfyUI with the classic canvas renderer and with the Nodes 2.0 (Vue) renderer. The exact frontend version
-is not recorded in this repo. Add it here when you check a new version.
+Recorded host version: ComfyUI frontend 1.58.5 (from `workflows/APEX_Full_Workflow.json` `extra.frontendVersion`).
+
+Tested on: ComfyUI with the classic canvas renderer and with the Nodes 2.0 (Vue) renderer. Update the recorded version above when you check a new one.
 
 ## Mounting
 
