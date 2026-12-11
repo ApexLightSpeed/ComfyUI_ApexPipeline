@@ -118,6 +118,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
   function galleryView(root) {
     const st = { sort: "newest", q: "", minRating: 0, flag: "", unrated: false, collection: "", tag: "", liked: false, items: [], total: 0,
       selected: null, limit: 60, loading: false, again: null, collections: [], settings: { prune_drafts: true, draft_keep: 20 } };
+    const chosen = new Set();   // images ticked for a bulk action (Ctrl/Shift+click)
     const side = h("div", { class: "apx-lib-side" });
     const grid = h("div", { class: "apx-grid" });
     const scroll = h("div", { class: "apx-lib-scroll" }, grid);
@@ -127,11 +128,19 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
     const sort = h("select", { class: "apx-text apx-select", "aria-label": "Sort" },
       ...[["newest", "Newest"], ["rating", "Best rated"], ["elo", "Duel rank"], ["oldest", "Oldest"], ["name", "Name"]].map(([v, l]) => h("option", { value: v }, l)));
     const refresh = iconButton("history", () => load(true, true), { title: "Rescan output folder" });
+    const delBtn = button("Delete", () => deleteChosen(), { kind: "danger", iconName: "trash",
+      title: "Delete the selected images from the output folder. This cannot be undone." });
+    delBtn.disabled = true;
+    const paintChosen = () => {
+      delBtn.disabled = !chosen.size;
+      const label = delBtn.querySelector("span");
+      if (label) label.textContent = chosen.size ? `Delete ${chosen.size}` : "Delete";
+    };
     let debounce = 0;
     search.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => { st.q = search.value; load(true); }, 220); }, { signal });
     sort.addEventListener("change", () => { st.sort = sort.value; load(true); }, { signal });
     root.append(side, h("div", { class: "apx-lib-main" },
-      h("div", { class: "apx-lib-bar" }, search, sort, refresh, count),
+      h("div", { class: "apx-lib-bar" }, search, sort, delBtn, refresh, count),
       h("div", { class: "apx-lib-split" }, scroll, detail)));
 
     const SMART = [["", "All images", () => { st.minRating = 0; st.flag = ""; st.unrated = false; }],
@@ -177,7 +186,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       side.append(h("div", {}, h("h4", { class: "apx-lib-h" }, "Library settings"),
         h("div", { class: "apx-lib-setting" }, prune, h("span", {}, "Remove old drafts automatically")),
         h("div", { class: "apx-modehint" }, `Keeps the newest ${st.settings.draft_keep || 20} drafts. Liked, rated, tagged, picked and collected drafts are always kept.`)));
-      side.append(h("div", { class: "apx-modehint" }, "Keys: 1–5 rate · 0 clear · P pick · X reject · L like · ←/→ move"));
+      side.append(h("div", { class: "apx-modehint" }, "Keys: 1–5 rate · 0 clear · P pick · X reject · L like · ←/→ move · Ctrl/Shift+click select · Del delete"));
     }
     async function loadSettings() {
       try { st.settings = await call("/settings"); } catch { /* defaults stay */ }
@@ -200,7 +209,10 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
         st.items = reset ? data.items : st.items.concat(data.items);
         st.total = data.total;
         if (st.selected) st.selected = st.items.find((i) => i.path === st.selected.path) || st.selected;
+        const alive = new Set(st.items.map((i) => i.path));
+        for (const path of [...chosen]) if (!alive.has(path)) chosen.delete(path);
         paintGrid();
+        paintChosen();
         count.textContent = `${st.items.length} / ${st.total} images`;
       } catch (error) {
         clear(grid); grid.append(emptyBlock("Library unavailable", error.message));
@@ -227,8 +239,8 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       }
     }
     function card(item) {
-      const el = h("div", { class: "apx-gcard" + (st.selected?.path === item.path ? " is-selected" : ""), tabindex: "0", role: "button", "aria-label": item.name,
-        onclick: () => select(item), ondblclick: () => window.open(viewUrl(item.path), "_blank") },
+      const el = h("div", { class: "apx-gcard" + (chosen.has(item.path) ? " is-selected" : ""), tabindex: "0", role: "button", "aria-label": item.name,
+        onclick: (e) => pick(item, e), ondblclick: () => window.open(viewUrl(item.path), "_blank") },
         h("img", { src: thumbUrl(item.path), loading: "lazy", alt: item.name, draggable: false }),
         h("button", { class: "apx-gcard-heart" + (item.liked ? " is-liked" : ""), type: "button", "aria-label": "Like", "aria-pressed": item.liked ? "true" : "false",
           title: item.liked ? "Liked: kept for good. Click to unlike" : "Like: keep this picture for good",
@@ -241,8 +253,45 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
     }
     function select(item) {
       st.selected = item;
-      for (const el of grid.children) el.classList?.toggle("is-selected", el._path === item.path);
+      for (const el of grid.children) el.classList?.toggle("is-selected", chosen.has(el._path));
       paintDetail();
+      paintChosen();
+    }
+    /* Plain click picks one; Ctrl/Cmd+click adds or removes one; Shift+click takes the range. */
+    function pick(item, e) {
+      if (e.ctrlKey || e.metaKey) {
+        if (chosen.has(item.path)) chosen.delete(item.path); else chosen.add(item.path);
+      } else if (e.shiftKey && st.selected) {
+        const order = st.items.map((i) => i.path);
+        const a = order.indexOf(st.selected.path), b = order.indexOf(item.path);
+        if (a >= 0 && b >= 0) { chosen.clear(); for (let i = Math.min(a, b); i <= Math.max(a, b); i++) chosen.add(order[i]); }
+      } else {
+        chosen.clear(); chosen.add(item.path);
+      }
+      select(item);
+    }
+    async function deleteChosen() {
+      const paths = [...chosen];
+      if (!paths.length) return;
+      const liked = st.items.filter((i) => chosen.has(i.path) && i.liked).length;
+      const what = `${paths.length} image${paths.length === 1 ? "" : "s"}`;
+      if (!window.confirm(`Delete ${what} from the output folder? This cannot be undone.${liked ? ` ${liked} of them liked.` : ""}`)) return;
+      let done = [];
+      try {
+        const result = await call("/images", { method: "DELETE", body: { paths } });
+        done = result.deleted || [];
+        if ((result.failed || []).length) toast(`Deleted ${done.length}. ${result.failed.length} could not be removed.`);
+      } catch (error) { toast(error.message); return; }
+      if (!done.length) return;
+      const gone = new Set(done);
+      chosen.clear();
+      st.items = st.items.filter((i) => !gone.has(i.path));
+      st.total = Math.max(0, st.total - done.length);
+      if (st.selected && gone.has(st.selected.path)) st.selected = null;
+      paintGrid(); paintDetail(); paintChosen();
+      count.textContent = `${st.items.length} / ${st.total} images`;
+      toast(`Deleted ${done.length} image${done.length === 1 ? "" : "s"}`);
+      loadCollectionsQuiet();
     }
     async function patch(item, fields) {
       try {
@@ -308,11 +357,16 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       else if (key === "p") patch(st.selected, { flag: st.selected.flag === "pick" ? "" : "pick" });
       else if (key === "x") patch(st.selected, { flag: st.selected.flag === "reject" ? "" : "reject" });
       else if (key === "l") patch(st.selected, { liked: !st.selected.liked });
+      else if (key === "delete" && chosen.size) { e.preventDefault(); deleteChosen(); }
       else if (key === "arrowright" || key === "arrowleft") {
         e.preventDefault();
         const i = st.items.findIndex((x) => x.path === st.selected.path);
         const n = st.items[i + (key === "arrowright" ? 1 : -1)];
-        if (n) { select(n); [...grid.children].find((c) => c._path === n.path)?.scrollIntoView({ block: "nearest" }); }
+        if (n) {
+          chosen.clear(); chosen.add(n.path);
+          select(n);
+          [...grid.children].find((c) => c._path === n.path)?.scrollIntoView({ block: "nearest" });
+        }
       }
     }, { signal });
 

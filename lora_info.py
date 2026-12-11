@@ -323,6 +323,27 @@ def save_words(name, words):
     return public(item)
 
 
+def forget(files=None):
+    """Revert Identify: forget the Civitai answer and what the file header said, for the named files (all when none are
+    named). Your own trigger words stay. The file name is shown again, and Identify can be run again at any time."""
+    with _LOCK:
+        data = _store_load()
+        names = [_rel(n) for n in (files or []) if str(n or "").strip()] or list(data["items"])
+        forgotten = 0
+        for name in names:
+            item = data["items"].get(name)
+            if not isinstance(item, dict):
+                continue
+            for key in ("civitai", "meta", "checked", "error"):
+                item.pop(key, None)
+            words = item.get("words") if isinstance(item.get("words"), dict) else {}
+            item["words"] = {"mine": words.get("mine") or []}
+            forgotten += 1
+        if forgotten:
+            _store_save(data)
+    return {"forgotten": forgotten, "items": state()["items"]}
+
+
 # --------------------------------------------------------------------------------------
 # the Identify job (one at a time, in a background thread)
 # --------------------------------------------------------------------------------------
@@ -454,6 +475,11 @@ def _register_routes():
     async def words_post(request):
         data = await body(request)
         return web.json_response(save_words(data.get("file"), data.get("words") or []))
+
+    @routes.post(P + "/forget")
+    @guard
+    async def forget_post(request):
+        return web.json_response(forget((await body(request)).get("files")))
 
 
 try:

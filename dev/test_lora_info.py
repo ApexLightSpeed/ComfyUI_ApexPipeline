@@ -91,6 +91,16 @@ assert saved["mine"] == ["my token", "second one"], saved
 assert li.state()["items"]["verite_realism.safetensors"]["mine"] == ["my token", "second one"]
 assert li.save_words("unknown.safetensors", [])["mine"] == []
 
+# --- revert Identify: Civitai's answer goes, your own words stay ------------------------------------------------
+reverted = li.forget(["verite_realism.safetensors"])
+assert reverted["forgotten"] == 1, reverted
+item = li.state()["items"]["verite_realism.safetensors"]
+assert item["label"] == "" and item["on_civitai"] is False and item["checked"] == 0, item
+assert item["mine"] == ["my token", "second one"], item          # your own words are not Identify's to remove
+assert li.identify("verite_realism.safetensors")["civitai"]["model"] == "Krea 2 NSFW"   # Identify again works
+reverted = li.forget()                                             # no file names = every LoRA
+assert reverted["forgotten"] == 3 and all(i["label"] == "" for i in li.state()["items"].values()), reverted
+
 # --- a broken server is not a crash: the error is kept, and the retry works ---------------------------------------
 MODE["fail"] = "500"
 try:

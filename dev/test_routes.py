@@ -44,6 +44,12 @@ async def main():
         # Rescan (scan=1) reads the folder even when a walk just ran, so a deleted file is noticed at once
         os.remove(os.path.join(out, "y_00001.png"))
         r = await (await c.get(P + "/images?scan=1")).json(); assert r["total"] == 1, r
+        # delete selected images: the file goes, and so do its rating row and index entry; a path outside is refused
+        assert (await (await c.post(P + "/rate", json={"path": "x_00001.png", "liked": True})).json())["liked"] is True
+        r = await (await c.delete(P + "/images", json={"paths": ["x_00001.png", "../evil.png"]})).json()
+        assert r["deleted"] == ["x_00001.png"] and r["failed"] == ["../evil.png"], r
+        assert not os.path.exists(os.path.join(out, "x_00001.png"))
+        r = await (await c.get(P + "/images?scan=1")).json(); assert r["total"] == 0, r
         assert (await c.delete(P + f"/prompts/{pid}")).status == 200
         assert (await c.delete(P + f"/collections/{col['id']}")).status == 200
     print("routes: all tests passed")

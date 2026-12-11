@@ -125,4 +125,13 @@ assert item["apex"]["studio"]["text_encoder"] == "qwen3vl.safetensors" and item[
 assert "detail" in item["loras"] and lib.list_images(q="detail", force=True)["total"] >= 1
 assert {i["path"]: i for i in lib.list_images(force=True)["items"]}["a_00001.png"]["apex"] == {}      # no embedded graph: nothing invented
 
+# --- delete selected images: the file, its index row, its rating and its thumbnail cache go together ---------------
+make("g_00001.png", "", "purple"); lib.rate("g_00001.png", liked=True, tags=["keeper"])
+assert lib.thumb_bytes("g_00001.png", 128)[:4] == b"RIFF"
+gone = lib.delete_images(["g_00001.png", "../evil.png"])
+assert gone["deleted"] == ["g_00001.png"] and gone["failed"] == ["../evil.png"], gone
+assert not os.path.exists(os.path.join(out, "g_00001.png"))
+assert lib.list_images(force=True, liked=True)["total"] == 0
+assert "g_00001.png" not in lib.INDEX.load()["files"] and "g_00001.png" not in lib.RATINGS.load()["images"]
+
 print("library: all tests passed")

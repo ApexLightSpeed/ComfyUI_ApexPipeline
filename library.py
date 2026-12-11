@@ -613,6 +613,35 @@ def collections_list():
     return [{**c, "count": counts.get(cid, 0)} for cid, c in data["collections"].items()]
 
 
+def delete_images(paths):
+    """Delete image files from the output folder, and forget their index entry, rating row and cached thumbnail.
+    Only files inside the output folder are ever touched. -> {"deleted": [...], "failed": [...]}."""
+    _, out_dir = _dirs()
+    idx = INDEX.load()["files"]
+    data = RATINGS.load()
+    deleted, failed = [], []
+    with _LOCK:
+        for raw in paths or []:
+            rel = safe_rel(raw)
+            if rel is None:
+                failed.append(str(raw))
+                continue
+            try:
+                os.remove(os.path.join(out_dir, rel))
+            except OSError:
+                failed.append(rel)
+                continue
+            deleted.append(rel)
+            idx.pop(rel, None)
+            data["images"].pop(rel, None)
+        if deleted:
+            INDEX.save()
+            RATINGS.save()
+    if deleted:
+        prune_thumbs()
+    return {"deleted": deleted, "failed": failed}
+
+
 # --------------------------------------------------------------------------------------
 # Elo duels: pick the better of two, climb the ladder
 # --------------------------------------------------------------------------------------
@@ -876,6 +905,11 @@ def _register_routes():
         b = await body(request)
         return web.json_response(rate(b.get("path"), rating=b.get("rating"), flag=b.get("flag"), tags=b.get("tags"),
                                       notes=b.get("notes"), liked=b.get("liked")))
+
+    @routes.delete(P + "/images")
+    @guard
+    async def images_delete(request):
+        return web.json_response(delete_images((await body(request)).get("paths", [])))
 
     @routes.get(P + "/collections")
     @guard

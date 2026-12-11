@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.2.2
+
+A layout and library release. No node input changed, so saved workflows keep working.
+
+- **Canvas · Sampling** puts its short settings side by side: each box hugs its own label, so the card no longer leaves empty space between the small numbers, and the sampler list is a normal, smaller width.
+- **Identify** is a small magnifier button in the LoRA stack head, the same size as the other icon buttons. A new undo button next to it reverts Identify: the Civitai names and trigger words are forgotten and the file names show again. Your own trigger words stay, and Identify can be run again at any time.
+- The faint outline around the seed dice and lock is gone. They sit in the same place.
+- **Canvas drafts carry full metadata**: prompt, seed, sampler, model, VAE, LoRA hashes and the embedded workflow, so a draft you like can be published on Civitai like a saved file. The first draft of a big model is slower while its hash is made, then it is cached.
+- **Library: delete selected images.** Click an image, Ctrl-click or Shift-click to select more, then press Delete or use the Delete button. The file, its rating, its collection links and its cached thumbnail go together. It asks first.
+- Checked and unchanged: liked images are never removed by draft cleanup, and every gallery filter (liked, unrated, 4★/5★, picks, rejected, search, collection, tag) reads the same stored rating row.
+
 ## 3.2.1
 
 A review release: bug fixes and dead code removed. No node input changed, so saved workflows keep working.

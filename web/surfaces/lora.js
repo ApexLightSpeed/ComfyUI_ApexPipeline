@@ -3,7 +3,7 @@ import { h, plate, note, button, iconButton, toggle, numeral, textInput, pickerT
 import { api } from "../../../scripts/api.js";
 import { getW, setW } from "../core/binding.js";
 import { openPicker } from "../core/picker.js";
-import { loraState, loraItem, loraJob, realName, triggerWords, identifyLoras, stopIdentify, saveWords, subscribeLoraInfo, ensureLoraInfo } from "../lorainfo.js";
+import { loraState, loraItem, loraJob, realName, triggerWords, identifyLoras, stopIdentify, forgetLoras, saveWords, subscribeLoraInfo, ensureLoraInfo } from "../lorainfo.js";
 import { toast } from "../library.js";
 import { appendSection } from "./controls.js";
 
@@ -196,27 +196,37 @@ export function addLoraStack(ctrl) {
     ctrl.contentChanged();
   };
 
-  // ---- head: the Identify job, then Add LoRA
+  // ---- head: a magnifier to Identify, an undo to revert it, then Add LoRA
+  const IDENTIFY_TITLE = "Identify: ask Civitai for the real name and trigger words of every LoRA. APEX reads each file to make a SHA-256 hash and sends that hash to civitai.com. No file is uploaded, renamed or moved.";
+  const identified = () => Object.values(loraState().items || {}).some((item) => item?.checked);
   const paintJob = () => {
     const job = loraJob() || {};
     const box = status.lastElementChild;
-    const label = identify.lastElementChild;
+    identify.classList.toggle("is-active", !!job.running);
+    identify.title = job.running ? "Stop Identify" : IDENTIFY_TITLE;
+    identify.setAttribute("aria-label", identify.title);
+    revert.hidden = !!job.running || !identified();
     if (job.running) {
       status.hidden = false;
       box.textContent = `Identifying ${job.done || 0} of ${job.total || 0}…${job.current ? " " + short(job.current) : ""}`;
-      if (label) label.textContent = "Stop";
       return;
     }
-    if (label) label.textContent = "Identify";
     if (job.message) { status.hidden = false; box.textContent = job.message; return; }
     const problem = loraState().error;
     if (problem) { status.hidden = false; box.textContent = `LoRA names unavailable: ${problem}`; return; }
     status.hidden = true;
   };
-  const identify = button("Identify", () => {
+  const identify = iconButton("search", () => {
     if (loraJob()?.running) stopIdentify(); else identifyLoras(null);
     paintJob();
-  }, { kind: "ghost", iconName: "barcode", title: "Identify: ask Civitai for the real name and trigger words of every LoRA. APEX reads each file to make a SHA-256 hash and sends that hash to civitai.com. No file is uploaded, renamed or moved." });
+  }, { title: IDENTIFY_TITLE });
+  // Revert Identify: the real names and trigger words go back to the file names. Your own words stay.
+  const revert = iconButton("undo", async () => {
+    if (!window.confirm("Revert Identify? APEX forgets the Civitai names and trigger words for every LoRA. Your own words stay. You can Identify again at any time.")) return;
+    try { await forgetLoras(null); toast("Identify reverted: LoRAs show their file names again."); }
+    catch (error) { toast(`Could not revert: ${error?.message || error}`); }
+    paintJob();
+  }, { title: "Revert Identify: forget the Civitai names and trigger words" });
   const add = button("Add LoRA", () => { rows.push({ on: true, lora: "", strength: 1.0 }); write(); render(); }, { kind: "primary", iconName: "plus" });
   // The stack never grows the card past this point: about eight compact rows, then it scrolls on its own.
   const scroll = h("div", { class: "apx-lora-scroll" }, rowsRoot);
@@ -228,7 +238,7 @@ export function addLoraStack(ctrl) {
     const atBottom = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1;
     if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) e.stopPropagation();   // scroll the list, not the graph
   }, { passive: true, signal: ctrl.signal });
-  section.head.append(tally, identify, add);
+  section.head.append(tally, identify, revert, add);
   // The hash/Civitai disclosure lives in the Identify button's tooltip, not on the card.
   section.body.append(status, scroll);
   appendSection(ctrl, section, false, "lora");

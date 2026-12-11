@@ -156,8 +156,9 @@ export function buildCanvas(ctrl) {
 
   // ---- sampling
   const samp = plate("Sampling");
+  // Short settings sit side by side and each field hugs its own box: no empty cells, and the sampler list keeps a normal width.
   fillFields(samp.body, ["steps", "detailer_steps", "cfg", "sampler_name", "scheduler", "speed_boost", "grow_at_step", "flow_shift"]
-    .map((n) => ({ label: label(n), control: control(ctrl, n, refreshers, label(n)) })));
+    .map((n) => ({ label: label(n), control: control(ctrl, n, refreshers, label(n)) })), { compact: true });
   appendSection(ctrl, samp, true, "sampling");
 
   addStylePreset(ctrl);

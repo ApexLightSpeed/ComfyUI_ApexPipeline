@@ -256,6 +256,11 @@
 .apx-field-hint { color: var(--apx-ink-faint); font-size: 10px; letter-spacing: 0.03em; text-transform: none; font-weight: 400; }
 .apx-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .apx-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+/* A wall of short settings: each field hugs its own control, so a row of small boxes leaves no empty cells. */
+.apx-fields-compact { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.apx-fields-compact > .apx-field { flex: 0 0 auto; }
+.apx-fields-compact .apx-select { width: 132px; }
+.apx-fields-compact .apx-picker { width: 168px; }
 
 /* ---------- buttons ---------- */
 
@@ -938,10 +943,9 @@
 }
 .apx-ratio-row .apx-ratio-chips .apx-chip2 { flex: none; }
 
-/* Dice and lock for the seed: one faint group where the ratio row had spare space. */
+/* Dice and lock for the seed: two plain buttons side by side where the ratio row has spare space. */
 .apx-seedtools {
   flex: none; display: flex; align-items: center; gap: 2px;
-  padding: 1px 2px; border: 1px solid var(--apx-hair); border-radius: 6px;
 }
 .apx-seedtools .apx-iconbtn { width: 22px; height: 22px; }
 

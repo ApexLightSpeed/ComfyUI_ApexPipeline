@@ -178,9 +178,10 @@ export function appendSection(ctrl, section, collapsed = false, key = "") {
 }
 
 /* One grid for every card: the label above its control. `columns` sets the count (2 by default),
-   `span` lists the field names that take a whole row. */
-export function fillFields(body, entries, { columns = 2, span = [] } = {}) {
-  const grid = h("div", { class: columns === 3 ? "apx-grid3" : "apx-grid2" });
+   `span` lists the field names that take a whole row. `compact` packs short controls side by side,
+   each field only as wide as its own box (used by the Canvas sampling wall). */
+export function fillFields(body, entries, { columns = 2, span = [], compact = false } = {}) {
+  const grid = h("div", { class: compact ? "apx-fields-compact" : columns === 3 ? "apx-grid3" : "apx-grid2" });
   body.append(grid);
   for (const { label, name, control: c } of entries) {
     if (!c) continue;

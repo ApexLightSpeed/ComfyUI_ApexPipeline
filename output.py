@@ -64,7 +64,9 @@ def stamped_metadata(g, pipe):
 def add_draft_save(g, image, pipe):
     """Save a Canvas picture into output/APEX/drafts so the library can see it before it ever reaches APEX Save.
     Lonecatone's save numbers its own files, so a repeated seed never overwrites an earlier draft.
-    The workflow is embedded, so "Reuse settings" can restore a draft exactly and the draft carries the workflow credit."""
+    A draft gets the same full metadata as APEX Save: prompt, seed, sampler, model, VAE and LoRA hashes, plus the
+    embedded workflow. A draft you like can be published on Civitai as it is. Hashing is cached after the first save
+    of a file, so only the first draft with a big model is slower."""
     require_upstream("LCSaveImage", "LCSaveImageMetadata")
     try:   # keep the drafts folder small; housekeeping must never stop a generation
         from . import library
@@ -72,7 +74,7 @@ def add_draft_save(g, image, pipe):
     except Exception:
         pass
     g.node("LCSaveImage", images=image, filename="APEX_draft_%seed", path=library.DRAFT_FOLDER, format="png", quality=95,
-           embed_workflow=True, embed_civitai=True, hash_resources=False, metadata=stamped_metadata(g, pipe))
+           embed_workflow=True, embed_civitai=True, hash_resources=True, metadata=stamped_metadata(g, pipe))
 
 
 class ApexReview(io.ComfyNode):

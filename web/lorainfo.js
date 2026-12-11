@@ -115,6 +115,20 @@ export async function stopIdentify() {
   return loadLoraInfo({ force: true });
 }
 
+/** Revert Identify: forget the Civitai names and trigger words. Your own words stay. */
+export async function forgetLoras(files = null) {
+  const response = await api.fetchApi("/apex/loras/forget", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files: Array.isArray(files) ? files : null }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error || `Revert failed (${response.status})`);
+  if (data?.items) state.items = data.items;
+  state.error = "";
+  emit();
+  return data;
+}
+
 /** Your own trigger words for a LoRA: kept on the server, so they are there after a restart. */
 export async function saveWords(file, words) {
   const response = await api.fetchApi("/apex/loras/words", {
