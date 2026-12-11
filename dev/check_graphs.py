@@ -193,8 +193,8 @@ print(f"checked {count} expansions across {len(pkg.NODES)} nodes")
 for n in sorted(set(notes)): print("  note:", n)
 if problems:
     print(f"\n{len(problems)} PROBLEM(S):")
-    for p in dict.fromkeys(problems): print("  ✗", p)
+    for p in dict.fromkeys(problems): print("  x", p)
     sys.exit(1)
-print("✓ all APEX graph expansions match the live Lonecatone schemas")
+print("OK: all APEX graph expansions match the live Lonecatone schemas")
 
 json.dump(V1_ORDER, open(Path(__file__).parent / "apex_v1_schema.json", "w"), indent=1, default=str)

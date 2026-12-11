@@ -52,5 +52,5 @@ for path in sorted((ROOT / "workflows").glob("*.json")):
                 i += 1
     print(f"{name}: {len(nodes)} nodes, {len(links)} links")
 if problems:
-    print(f"\n{len(set(problems))} PROBLEM(S)"); [print("  ✗", p) for p in dict.fromkeys(problems)]; sys.exit(1)
-print("✓ all workflows are structurally valid")
+    print(f"\n{len(set(problems))} PROBLEM(S)"); [print("  x", p) for p in dict.fromkeys(problems)]; sys.exit(1)
+print("OK: all workflows are structurally valid")
