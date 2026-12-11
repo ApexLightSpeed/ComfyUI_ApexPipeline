@@ -5,8 +5,14 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-for name in ("comfy_api", "comfy_api.latest", "comfy_execution", "comfy_execution.graph_utils", "nodes", "folder_paths", "server"):
+for name in ("comfy_api", "comfy_api.latest", "comfy_execution", "comfy_execution.graph_utils", "nodes", "server"):
     sys.modules[name] = mock.MagicMock(name=name)
+import tempfile
+_tmp = tempfile.mkdtemp()   # a real folder outside the repo, so importing the library writes nothing into the repo
+_fp = types.ModuleType("folder_paths")
+_fp.get_user_directory = lambda: _tmp
+_fp.get_output_directory = lambda: _tmp
+sys.modules["folder_paths"] = _fp
 pkg = types.ModuleType("apexpkg"); pkg.__path__ = [str(ROOT)]; sys.modules["apexpkg"] = pkg
 out = importlib.import_module("apexpkg.output")
 
