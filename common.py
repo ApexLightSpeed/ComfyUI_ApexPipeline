@@ -193,8 +193,10 @@ def pipe_image(graph, pipe, image=None):
 
 
 def compare_node(graph, before, after):
-    """Lonecatone's own compare node; APEX's UI reads its a_images/b_images to draw the slider."""
-    return graph.node("LCBatchImageComparer", image_a=before, image_b=after)
+    """LC compare node. Its output passes image_a through, so `after` is wired to A: the stage's image output then
+    depends on the comparer, and a partial run (Run to here) executes it too. The APEX card reads a_images as AFTER
+    and b_images as BEFORE. Return value: the comparer node; use compare_node(...).out(0) as the stage's image."""
+    return graph.node("LCBatchImageComparer", image_a=after, image_b=before)
 
 
 def gate(graph, hold: bool, value):

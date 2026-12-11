@@ -480,6 +480,8 @@ export function mountSurface(node, spec) {
   }, { passive: false, signal: abort.signal });
 
   ctrl.handleExecuted = (msg) => {
+    if (msg === ctrl._lastExecuted) return;   // the host path and the router can both deliver the same message
+    ctrl._lastExecuted = msg;
     try { ctrl.onExecuted?.(msg); } catch (e) { console.error("[Apex] onExecuted handler failed", e); }
     try { ctrl.timingSummary?.acceptMessage(msg); } catch (e) { console.error("[Apex] timing summary rendering failed", e); }
     ctrl.refresh();

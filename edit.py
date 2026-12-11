@@ -49,8 +49,8 @@ def _paint(g, pipe, image, mask, w):
 
 def _finish(g, pipe, before, painted):
     out_pipe = g.node("LCPipeEdit", pipe=pipe, image=painted.out(0)).out(0)
-    compare_node(g, before, painted.out(0))
-    return io.NodeOutput(out_pipe, painted.out(0), painted.out(1), expand=g.finalize())
+    compared = compare_node(g, before, painted.out(0))
+    return io.NodeOutput(out_pipe, compared.out(0), painted.out(1), expand=g.finalize())
 
 
 class ApexInpaint(io.ComfyNode):
@@ -192,5 +192,5 @@ class ApexIdentityEdit(io.ComfyNode):
         result = g.node("VAEDecode", samples=sampled.out(0), vae=vae).out(0)
         # the pipe keeps the original model/clip: later stages must not inherit the identity patch
         out_pipe = g.node("LCPipeEdit", pipe=pipe, image=result, width=width, height=height).out(0)
-        compare_node(g, target, result)
-        return io.NodeOutput(out_pipe, result, expand=g.finalize())
+        compared = compare_node(g, target, result)
+        return io.NodeOutput(out_pipe, compared.out(0), expand=g.finalize())

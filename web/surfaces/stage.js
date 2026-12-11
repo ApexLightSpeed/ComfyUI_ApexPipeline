@@ -31,10 +31,11 @@ export function buildStage(ctrl, spec) {
     if (last.a && last.b) cmp.setImages(abs(last.a), abs(last.b));
   };
   ctrl.onExecuted = (msg) => {
-    const a = firstImage(msg, "a_images"), b = firstImage(msg, "b_images");
-    if (a && b) {
-      remember(ctrl, { a, b });
-      cmp.setImages(abs(a), abs(b));
+    // the compare node sends the AFTER picture as a_images and the BEFORE picture as b_images
+    const after = firstImage(msg, "a_images"), before = firstImage(msg, "b_images");
+    if (before && after) {
+      remember(ctrl, { a: before, b: after });
+      cmp.setImages(abs(before), abs(after));
       meta.textContent = new Date().toLocaleTimeString();
     }
   };

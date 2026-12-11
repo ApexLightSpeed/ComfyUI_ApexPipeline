@@ -1,6 +1,6 @@
 // Host-event helpers. A frontend (or a test stub) without dispatchEvent must not stop the UI from mounting.
 import assert from "node:assert/strict";
-import { installPreviewFilter, installStatus, eventNodeId } from "../web/core/events.js";
+import { installPreviewFilter, installStatus, installExecutedRouter, eventNodeId } from "../web/core/events.js";
 
 // 1. a minimal api object (fetchApi + addEventListener only) is accepted, not crashed on
 {
@@ -28,4 +28,25 @@ import { installPreviewFilter, installStatus, eventNodeId } from "../web/core/ev
 assert.equal(eventNodeId({ display_node: "12.0.3" }), "12");
 assert.equal(eventNodeId({ node: "4" }), "4");
 assert.equal(eventNodeId({}), null);
+// 4. a partial run: the compare node's `executed` event (expanded id "2.0.1") reaches the stage card "2" directly
+{
+  const api = new EventTarget();
+  api.dispatchCustomEvent = (type, detail) => api.dispatchEvent(new CustomEvent(type, { detail }));
+  let got = null;
+  installExecutedRouter(api, (id) => (id === "2" ? { handleExecuted: (m) => { got = m; } } : null));
+  api.dispatchCustomEvent("executed", {
+    node: "2.0.1", display_node: "2",
+    output: { apex_a_images: [{ filename: "after.png" }], apex_b_images: [{ filename: "before.png" }] },
+  });
+  assert.equal(got.apex_a_images[0].filename, "after.png");
+  assert.equal(got.apex_b_images[0].filename, "before.png");
+  // an unknown node is ignored, and installing twice routes once
+  got = null;
+  api.dispatchCustomEvent("executed", { node: "9", output: { apex_a_images: [{ filename: "x.png" }] } });
+  assert.equal(got, null);
+  installExecutedRouter(api, () => { throw new Error("second install must be a no-op"); });
+  api.dispatchCustomEvent("executed", { node: "2", output: { apex_a_images: [{ filename: "y.png" }] } });
+  assert.equal(got.apex_a_images[0].filename, "y.png");
+}
+
 console.log("events: all tests passed");

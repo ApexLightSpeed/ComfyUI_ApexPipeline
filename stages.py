@@ -101,8 +101,8 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
         restore["detailer_steps"] = unpacked.out(PO_DETAILER_STEPS)
     out_pipe = g.node("LCPipeEdit", pipe=fixed.out(0), **restore).out(0)
 
-    compare_node(g, before, fixed.out(1))
-    return io.NodeOutput(out_pipe, fixed.out(1), fixed.out(2), expand=g.finalize())
+    compared = compare_node(g, before, fixed.out(1))
+    return io.NodeOutput(out_pipe, compared.out(0), fixed.out(2), expand=g.finalize())
 
 
 def _make(node_id):

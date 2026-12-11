@@ -35,5 +35,5 @@ class ApexUpscale(io.ComfyNode):
         before = pipe_image(g, pipe, image)
         up = g.node("LCVOSRUpscalePipe", pipe=pipe, image=before, upscale_by=upscale_by, seed=seed,
                     color_alignment=color_alignment, tile_size=tile_size, vae_tile_size=vae_tile_size)
-        compare_node(g, before, up.out(1))
-        return io.NodeOutput(up.out(0), up.out(1), up.out(2), expand=g.finalize())
+        compared = compare_node(g, before, up.out(1))
+        return io.NodeOutput(up.out(0), compared.out(0), up.out(2), expand=g.finalize())

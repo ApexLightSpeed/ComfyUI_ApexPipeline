@@ -6,7 +6,7 @@ import { installStyles, mountSurface } from "./core/surface.js";
 import { normalizeModelWidgetPaths } from "./core/binding.js";
 import { buildSurface, SURFACES, findCanvas, applyPrompt, reuseImage, canvasHolding, anyHolding } from "./surfaces.js";
 import { openLibrary } from "./library.js";
-import { installPreviewFilter, installStatus } from "./core/events.js";
+import { installPreviewFilter, installStatus, installExecutedRouter } from "./core/events.js";
 import { installContinuity } from "./core/continuity.js";
 
 installStyles();
@@ -86,6 +86,7 @@ app.registerExtension({
     // No host thumbnail under APEX cards (they draw their own picture), and live per-card run status.
     const cardFor = (id) => (app.graph?._nodes || []).find((n) => String(n.id) === String(id))?._apxCtrl || null;
     installPreviewFilter(api, (id) => !!cardFor(id));
+    installExecutedRouter(api, cardFor);
     installStatus(api, cardFor, (fn) => eachApex((ctrl) => fn(ctrl)));
 
     // Library entry points: sidebar tab when the host supports it, otherwise a small floating button.

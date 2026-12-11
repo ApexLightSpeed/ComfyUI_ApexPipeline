@@ -73,3 +73,18 @@ export function installStatus(api, cardFor, eachCard) {
   api.addEventListener("execution_interrupted", () => { if (running != null) set(running, "skipped", "stopped"); running = null; });
   api.__apexStatus = true;
 }
+
+/* Send each `executed` event straight to the APEX card that owns the node. The compare node runs inside a stage as an
+   expanded node ("12.0.1"); this reaches the card even when the host never calls node.onExecuted for it (partial runs).
+   handleExecuted ignores a repeat of the same message, so the host path and this one do not double-draw. */
+export function installExecutedRouter(api, cardFor) {
+  if (!api || api.__apexExecutedRouter || typeof api.addEventListener !== "function") return;
+  api.addEventListener("executed", (e) => {
+    const id = eventNodeId(e.detail);
+    const ctrl = id == null ? null : cardFor(id);
+    if (!ctrl) return;
+    try { ctrl.handleExecuted?.(e.detail.output); }
+    catch (error) { console.error("[Apex] executed routing failed", error); }
+  });
+  api.__apexExecutedRouter = true;
+}
