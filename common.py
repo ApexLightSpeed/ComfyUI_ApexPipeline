@@ -160,13 +160,20 @@ def combo_input(node_id, input_name, *, display_name=None, default=None, local_o
 # --------------------------------------------------------------------------------------
 # Studio controls (LCOptimizerPipe) - option lists come from the optimizer itself
 # --------------------------------------------------------------------------------------
+def preferred_local_file(node_id, input_name, fallback="★ Recommended"):
+    """The first model file really installed for this input, so a fresh card does not start on a download entry."""
+    files = [v for v in choices(node_id, input_name, local_only=True)
+             if not unavailable_value(v) and not v.startswith("★") and not v.startswith("⬇")]
+    return files[0] if files else fallback
+
+
 def profile_controls():
     return [
         combo_input("LCOptimizerPipe", "base_model", display_name="Model family", default="Krea 2 (Turbo)"),
         combo_input("LCOptimizerPipe", "goal", display_name="Optimization goal", default="Optimal"),
-        combo_input("LCOptimizerPipe", "model_file", display_name="Diffusion model", default="★ Recommended"),
-        combo_input("LCOptimizerPipe", "text_encoder", display_name="Text encoder", default="★ Recommended"),
-        combo_input("LCOptimizerPipe", "vae", display_name="VAE", default="★ Recommended"),
+        combo_input("LCOptimizerPipe", "model_file", display_name="Diffusion model", default=preferred_local_file("LCOptimizerPipe", "model_file")),
+        combo_input("LCOptimizerPipe", "text_encoder", display_name="Text encoder", default=preferred_local_file("LCOptimizerPipe", "text_encoder")),
+        combo_input("LCOptimizerPipe", "vae", display_name="VAE", default=preferred_local_file("LCOptimizerPipe", "vae")),
         combo_input("LCOptimizerPipe", "speed_ups", display_name="Speed profile", default="Auto"),
         combo_input("LCOptimizerPipe", "attention", display_name="Attention", default="auto"),
         combo_input("LCOptimizerPipe", "fp16_accumulation", display_name="FP16 accumulation", default="auto"),
