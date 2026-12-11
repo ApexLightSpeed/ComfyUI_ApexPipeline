@@ -2,6 +2,7 @@
 .github/
 dev/
 dist/
+node_modules/
 .audit/
 __pycache__/
 *.py[cod]

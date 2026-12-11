@@ -10,7 +10,6 @@ from __future__ import annotations
 from comfy_api.latest import io
 
 PIPE = io.Custom("LC_PIPE")
-VISION_MODEL = io.Custom("LC_VISION_MODEL")
 
 # Output slots of LCPipeOut (verified against the live schema: product_object_info.json)
 PO_MODEL, PO_CLIP, PO_VAE, PO_IMAGE = 1, 2, 3, 7

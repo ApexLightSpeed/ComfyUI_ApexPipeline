@@ -5,7 +5,7 @@ from __future__ import annotations
 from comfy_api.latest import io
 from comfy_execution.graph_utils import GraphBuilder
 
-from .common import VISION_MODEL, choices, require_upstream, unavailable_value
+from .common import choices, require_upstream, unavailable_value
 
 
 class ApexVisionPrompt(io.ComfyNode):

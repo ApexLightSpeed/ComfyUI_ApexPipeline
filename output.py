@@ -10,7 +10,7 @@ import logging
 import re
 from pathlib import Path
 
-from .common import (PIPE, combo_input, compare_node, gate, input_definition, pipe_image, require_upstream,
+from .common import (PIPE, combo_input, gate, input_definition, pipe_image, require_upstream,
                      string_inputs, upstream_class)
 
 log = logging.getLogger("APEX")
