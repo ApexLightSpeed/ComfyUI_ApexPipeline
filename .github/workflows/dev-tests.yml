@@ -1,17 +1,24 @@
 name: Dev tests
 
-# Runs the offline test suite in dev/ on every push and pull request.
+# Runs the offline test suite in dev/ on every push and pull request, on Linux and Windows.
 # Nothing here needs ComfyUI, a GPU or a model: the tests use fake folders and real files.
+# It never publishes anything. Publishing is a separate workflow that only runs for a version tag.
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -19,39 +26,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install test dependencies
-        run: python -m pip install --upgrade pip pillow aiohttp
-
-      - name: Python tests
-        run: |
-          set -e
-          for test in dev/test_*.py; do
-            echo "::group::$test"
-            python "$test"
-            echo "::endgroup::"
-          done
-
-      - name: Workflows are structurally valid
-        run: python dev/check_workflows.py
-
-      - name: Release ZIP is clean
-        run: python dev/build_zip.py --check
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      - name: Install JavaScript parser
-        run: npm install --no-save acorn acorn-walk
-
-      - name: JavaScript names are all defined
-        run: node dev/check_js_names.mjs $(find web -name '*.js' | sort)
-
-      - name: JavaScript tests
+      - name: Install test dependencies
         run: |
-          set -e
-          for test in dev/test_*.mjs; do
-            echo "::group::$test"
-            node "$test"
-            echo "::endgroup::"
-          done
+          python -m pip install --upgrade pip pillow aiohttp
+          npm install --no-save acorn@8 acorn-walk@8
+
+      # run_tests.py runs every dev/test_*.py and dev/test_*.mjs, the JavaScript name check (it FAILS if the parser is
+      # missing), the workflow validator and the release ZIP check, and exits non-zero if any of them failed.
+      - name: Run the full offline suite
+        run: python dev/run_tests.py
