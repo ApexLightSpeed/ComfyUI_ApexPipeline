@@ -4,7 +4,7 @@ import { getW, setW } from "../core/binding.js";
 import { openLibrary, toast } from "../library.js";
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { control, seedControl, pauseToggle, appendSection, fillFields, remembered, remember, firstImage, abs, libCall, draftPath, queueRaw, queueTo, canvasHolding, applyPrompt } from "./controls.js";
+import { control, seedControl, pauseToggle, appendSection, fillFields, remembered, remember, firstImage, abs, libCall, draftPath, queueRaw, queueTo, canvasHolding, applyPrompt, freezeCanvas } from "./controls.js";
 import { addLoraStack } from "./lora.js";
 import { reuseImage } from "./reuse.js";
 
@@ -86,9 +86,13 @@ export function buildCanvas(ctrl) {
   img.addEventListener("load", () => { empty.hidden = true; img.hidden = false; cap.textContent = `${img.naturalWidth} × ${img.naturalHeight}`; ctrl.contentChanged(); }, { signal: ctrl.signal });
   img.addEventListener("error", () => { img.hidden = true; empty.hidden = false; ctrl.contentChanged(); }, { signal: ctrl.signal });
   // Holding after this step: Generate makes the picture and stops. Not holding: it runs the whole workflow.
-  const go = () => (canvasHolding(node) === false ? queueRaw(ctrl) : queueTo(ctrl));
+  // null = no Checkpoint follows (APEX_Generate): run it all, so APEX Save is reached
+  const go = () => (canvasHolding(node) === true ? queueTo(ctrl) : queueRaw(ctrl));
   const gen = button("Generate", go, { kind: "primary", iconName: "play" });
   const gen2 = button("New seed + generate", () => { setW(node, "seed", Math.floor(Math.random() * 4294967295)); refreshers.forEach((r) => r()); go(); }, { kind: "ghost", iconName: "dice", title: "New random seed, then generate" });
+  // Keep the current picture: run the whole workflow but never re-roll the Canvas, so APEX Save gets this picture
+  const save = button("Save", () => { freezeCanvas(); queueRaw(ctrl); },
+    { kind: "ghost", iconName: "save", title: "Save the current picture with APEX Save" });
   let draft = "", liked = false;
   const heart = iconButton("heart", async () => {
     if (!draft) return;
@@ -118,7 +122,7 @@ export function buildCanvas(ctrl) {
   };
   refreshers.push(paintHeart); paintHeart();
   const paintGen = () => {
-    const runsOn = canvasHolding(node) === false;
+    const runsOn = canvasHolding(node) !== true;
     gen.querySelector("span").textContent = runsOn ? "Generate + continue" : "Generate";
     gen.title = runsOn ? "Make the picture and carry on through every step after it" : "Make the picture and stop here (the pause switch is on)";
   };
@@ -131,7 +135,7 @@ export function buildCanvas(ctrl) {
     h("span", { class: "apx-field-label" }, "Save drafts to library"),
     draftCtl,
     h("span", { class: "apx-hintdot", title: draftNote, role: "img", "aria-label": draftNote }, icon("info", 12))) : null;
-  res.body.append(frame, h("div", { class: "apx-stage-actions" }, gen, gen2, heart, cap), draftRow, pauseToggle(ctrl, refreshers));
+  res.body.append(frame, h("div", { class: "apx-stage-actions" }, gen, gen2, save, heart, cap), draftRow, pauseToggle(ctrl, refreshers));
   ctrl.body.append(res.root);
 
   // ---- canvas size
