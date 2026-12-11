@@ -77,7 +77,7 @@ export function control(ctrl, name, refreshers, label) {
   // "What to find" holds a few words, not a paragraph: it shares a row. Prompts and file names keep the full width.
   const shortText = !multiline && /^(target|folder)$/.test(name);
   const text = multiline
-    ? textArea(value, (v) => setW(node, name, v), { rows: name.includes("negative") || name === "area_prompt" ? 2 : 4, placeholder: "Enter text…", title: label })
+    ? textArea(value, (v) => setW(node, name, v), { rows: name.includes("negative") || name === "area_prompt" ? 2 : (name === "prompt" || name === "prompt_text" ? 5 : 4), placeholder: "Enter text…", title: label })
     : textInput(value, (v) => setW(node, name, v), { placeholder: "Enter value…", title: label });
   if (shortText) text._apxCompact = true;
   refreshers.push(() => { if (document.activeElement !== text) text.value = w.value ?? ""; });
