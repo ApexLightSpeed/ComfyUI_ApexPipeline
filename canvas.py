@@ -8,12 +8,16 @@ Reference path (03_REFERENCE_WORKFLOWS/Simple Krea2 V6.0):
 
 from __future__ import annotations
 
+import logging
+
 from comfy_api.latest import io
 from comfy_execution.graph_utils import GraphBuilder
 
 from .common import PIPE, require_upstream, sampler_names, scheduler_names
 from .loras import prepare as prepare_loras
 from .output import add_draft_save, stamp_workflow_credit
+
+log = logging.getLogger("APEX")
 
 
 class ApexCanvas(io.ComfyNode):
@@ -109,5 +113,8 @@ class ApexCanvas(io.ComfyNode):
                 stamp_workflow_credit(cls.hidden.extra_pnginfo)   # best-effort, same as APEX Save
             except Exception:
                 pass
-            add_draft_save(g, image, out_pipe)
+            try:
+                add_draft_save(g, image, out_pipe)
+            except Exception as error:   # a draft that cannot be saved must never fail the run
+                log.warning("Canvas draft save skipped: %s", error)
         return io.NodeOutput(out_pipe, image, expand=g.finalize())

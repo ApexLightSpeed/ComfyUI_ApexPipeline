@@ -6,10 +6,14 @@ from comfy_api.latest import io
 from comfy_execution.graph_utils import GraphBuilder
 
 import json
+import logging
 import re
 from pathlib import Path
 
-from .common import PIPE, combo_input, compare_node, gate, pipe_image, require_upstream, string_inputs
+from .common import (PIPE, combo_input, compare_node, gate, input_definition, pipe_image, require_upstream,
+                     string_inputs, upstream_class)
+
+log = logging.getLogger("APEX")
 
 
 APEX_STAMP = "Made with APEX Workflow"
@@ -51,6 +55,14 @@ def stamp_workflow_credit(extra_pnginfo):
         pass
 
 
+def _save_args(**args):
+    """Drop inputs the installed LC Save Image does not have, so an older LC123 still saves.
+    If its schema cannot be read at all, pass everything through rather than strip the save down to nothing."""
+    if input_definition("LCSaveImage", "images") is None:
+        return args
+    return {k: v for k, v in args.items() if input_definition("LCSaveImage", k) is not None}
+
+
 def stamped_metadata(g, pipe):
     """LC Save Metadata node for `pipe`, with the 'made with APEX' stamp in a free-text field Lonecatone's node really has."""
     meta_args = dict(pipe=pipe)
@@ -67,14 +79,19 @@ def add_draft_save(g, image, pipe):
     A draft gets the same full metadata as APEX Save: prompt, seed, sampler, model, VAE and LoRA hashes, plus the
     embedded workflow. A draft you like can be published on Civitai as it is. Hashing is cached after the first save
     of a file, so only the first draft with a big model is slower."""
-    require_upstream("LCSaveImage", "LCSaveImageMetadata")
+    if upstream_class("LCSaveImage") is None or upstream_class("LCSaveImageMetadata") is None:
+        log.warning("Canvas draft save skipped: LC Save Image is not registered.")
+        return
     try:   # keep the drafts folder small; housekeeping must never stop a generation
         from . import library
         library.prune_drafts(folder=library.DRAFT_FOLDER)
     except Exception:
         pass
-    g.node("LCSaveImage", images=image, filename="APEX_draft_%seed", path=library.DRAFT_FOLDER, format="png", quality=95,
-           embed_workflow=True, embed_civitai=True, hash_resources=True, metadata=stamped_metadata(g, pipe))
+    args = _save_args(images=image, filename="APEX_draft_%seed", path=library.DRAFT_FOLDER, format="png", quality=95,
+                      embed_workflow=True, embed_civitai=True, hash_resources=True)
+    if input_definition("LCSaveImage", "metadata") is not None:
+        args["metadata"] = stamped_metadata(g, pipe)
+    g.node("LCSaveImage", **args)
 
 
 class ApexReview(io.ComfyNode):
@@ -153,9 +170,9 @@ class ApexSave(io.ComfyNode):
         except Exception:
             pass
         g = GraphBuilder()
-        args = dict(images=image, filename=safe_stem(filename), path=safe_subfolder(folder), format=format, quality=quality,
-                    embed_workflow=embed_workflow, embed_civitai=embed_civitai, hash_resources=hash_resources)
-        if pipe is not None:
+        args = _save_args(images=image, filename=safe_stem(filename), path=safe_subfolder(folder), format=format, quality=quality,
+                          embed_workflow=embed_workflow, embed_civitai=embed_civitai, hash_resources=hash_resources)
+        if pipe is not None and input_definition("LCSaveImage", "metadata") is not None:
             args["metadata"] = stamped_metadata(g, pipe)   # includes the "made with APEX" stamp
         saved = g.node("LCSaveImage", **args)
         return io.NodeOutput(saved.out(0), saved.out(1), expand=g.finalize())
