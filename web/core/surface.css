@@ -818,30 +818,6 @@
 }
 
 
-/* ---------- structured backend timing ---------- */
-.apx-timing-summary {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--apx-hair);
-  border-radius: var(--apx-r-sm);
-  background: linear-gradient(90deg, var(--apx-plate1), var(--apx-well));
-}
-.apx-timing-summary-head {
-  color: var(--apx-gold-dim);
-  font: 9px var(--apx-mono);
-  letter-spacing: .16em;
-}
-.apx-timing-summary-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.apx-timing-summary-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.apx-timing-summary-primary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
-.apx-timing-summary-operation { color: var(--apx-ink-dim); font-size: 10px; font-weight: 600; }
-.apx-timing-summary-duration { color: var(--apx-ink); font: 600 10px var(--apx-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.apx-timing-summary-stages { color: var(--apx-ink-faint); font: 9px/1.45 var(--apx-mono); overflow-wrap: anywhere; }
-
 /* ---------- LoRA stack: real names, reorder buttons, trigger words ---------- */
 
 /* A real Civitai name on one line, the file name under it. The full name is in the tooltip. */

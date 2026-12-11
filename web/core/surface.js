@@ -14,7 +14,6 @@
 
 import { h } from "./dom.js";
 import { hideNativeWidgets, uiProps, normalizeModelWidgetPaths } from "./binding.js";
-import { attachTimingSummary } from "./timing_summary.js";
 
 const STAGE_LABEL = { studio: "STUDIO", canvas: "CANVAS", stage: "FIX", edit: "EDIT", finish: "FINISH", review: "CHECKPOINT", output: "SAVE", preview: "PREVIEW", mask: "MASK" };
 
@@ -125,7 +124,6 @@ export function mountSurface(node, spec) {
       for (const input of el.querySelectorAll("input, textarea")) input._apxCancel?.();
       this.refreshers.length = 0;
       this.onExecuted = null;
-      this.timingSummary = null;
       if (node._apxCtrl === this) node._apxCtrl = null;
     },
   };
@@ -212,8 +210,6 @@ export function mountSurface(node, spec) {
   try {
     normalizeModelWidgetPaths(node);
     spec.build(ctrl);
-    ctrl.timingSummary = attachTimingSummary(ctrl);
-    body.append(ctrl.timingSummary.root);
   } catch (error) {
     ctrl.destroy();
     throw error;
@@ -483,7 +479,6 @@ export function mountSurface(node, spec) {
     if (msg === ctrl._lastExecuted) return;   // the host path and the router can both deliver the same message
     ctrl._lastExecuted = msg;
     try { ctrl.onExecuted?.(msg); } catch (e) { console.error("[Apex] onExecuted handler failed", e); }
-    try { ctrl.timingSummary?.acceptMessage(msg); } catch (e) { console.error("[Apex] timing summary rendering failed", e); }
     ctrl.refresh();
   };
   node.onExecuted = function () {
