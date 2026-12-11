@@ -134,4 +134,13 @@ assert not os.path.exists(os.path.join(out, "g_00001.png"))
 assert lib.list_images(force=True, liked=True)["total"] == 0
 assert "g_00001.png" not in lib.INDEX.load()["files"] and "g_00001.png" not in lib.RATINGS.load()["images"]
 
+# a hand-edited, non-numeric Elo must not break a duel or its undo
+lib.RATINGS.load()["images"].setdefault("a_00001.png", {})["elo"] = "abc"
+lib.RATINGS.load()["images"].setdefault("sub/b_00001.png", {})["elo"] = float("nan")
+res = lib.duel_result("a_00001.png", "sub/b_00001.png")
+assert res["winner"]["elo"] > res["loser"]["elo"], res
+lib.RATINGS.load()["images"]["sub/b_00001.png"]["elo"] = "abc"
+lib.RATINGS.load()["last_duel"]["before"]["winner"]["elo"] = "abc"
+lib.undo_duel()   # must not raise
+
 print("library: all tests passed")

@@ -192,6 +192,10 @@ def folder_delete(name):
 _PARAM_KEYS = re.compile(r"(?:^|, )(Steps|Sampler|Scheduler|CFG scale|Seed|Size|Model|Denoising strength|Model hash)\s*:\s*")
 
 
+def _whole(text):
+    return int(float(text))
+
+
 def _number(value, cast, default=None):
     """`value` read as `cast(number)`, or `default` when it is missing or unreadable. One bad value (a fractional
     step count, a hand-edited field) must never throw the rest of the metadata block away."""
@@ -485,7 +489,7 @@ def _rating_of(rel):
     r = RATINGS.load()["images"].get(rel, {})
     rating = _number(r.get("rating"), int, 0)
     elo = _number(r.get("elo"), float, ELO_START)
-    duels = _number(r.get("duels"), int, 0)
+    duels = _number(r.get("duels"), _whole, 0)
     if not math.isfinite(elo):
         elo = ELO_START
     tags = r.get("tags") if isinstance(r.get("tags"), list) else []
@@ -664,12 +668,12 @@ def duel_result(winner, loser):
     with _LOCK:
         rw, rl = data["images"].setdefault(w, {}), data["images"].setdefault(l, {})
         # keep the exact pre-duel values: the last duel can be undone without guessing what they were
-        before = {"winner": {"elo": rw.get("elo", ELO_START), "duels": rw.get("duels", 0)},
-                  "loser": {"elo": rl.get("elo", ELO_START), "duels": rl.get("duels", 0)}}
-        ew, el = float(rw.get("elo", ELO_START)), float(rl.get("elo", ELO_START))
+        before = {"winner": {"elo": _number(rw.get("elo"), float, ELO_START), "duels": _number(rw.get("duels"), _whole, 0)},
+                  "loser": {"elo": _number(rl.get("elo"), float, ELO_START), "duels": _number(rl.get("duels"), _whole, 0)}}
+        ew, el = _number(rw.get("elo"), float, ELO_START), _number(rl.get("elo"), float, ELO_START)
         exp_w = 1.0 / (1.0 + 10 ** ((el - ew) / 400.0))
         rw["elo"], rl["elo"] = ew + ELO_K * (1 - exp_w), el - ELO_K * (1 - exp_w)
-        rw["duels"], rl["duels"] = int(rw.get("duels", 0)) + 1, int(rl.get("duels", 0)) + 1
+        rw["duels"], rl["duels"] = before["winner"]["duels"] + 1, before["loser"]["duels"] + 1
         data["last_duel"] = {"winner": w, "loser": l, "before": before, "at": time.time()}
         RATINGS.save()
     return {"winner": {"path": w, **_rating_of(w)}, "loser": {"path": l, **_rating_of(l)}}
@@ -696,8 +700,8 @@ def undo_duel():
             if not isinstance(rel, str) or rel not in data["images"]:
                 continue
             entry = data["images"][rel]
-            entry["elo"] = float(before.get("elo", ELO_START))
-            entry["duels"] = int(before.get("duels", 0))
+            entry["elo"] = _number(before.get("elo"), float, ELO_START)
+            entry["duels"] = _number(before.get("duels"), _whole, 0)
         data.pop("last_duel", None)
         RATINGS.save()
         w, l = str(last.get("winner") or ""), str(last.get("loser") or "")
@@ -862,7 +866,7 @@ def _register_routes():
     @guard
     async def prompts_import(request):
         data = await body(request)
-        return web.json_response({"imported": prompt_import(data.get("prompts", data if isinstance(data, list) else []))})
+        return web.json_response({"imported": prompt_import(data if isinstance(data, list) else data.get("prompts", []))})
 
     @routes.post(P + "/folders")
     @guard

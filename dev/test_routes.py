@@ -31,6 +31,8 @@ async def main():
         r = await (await c.get(P + "/prompts")).json(); assert len(r["prompts"]) == 1
         assert (await (await c.post(P + f"/prompts/{pid}/use")).json())["uses"] == 1
         r = await (await c.post(P + "/prompts/import", json={"prompts": [{"text": "dog"}]})).json(); assert r["imported"] == 1
+        r = await c.post(P + "/prompts/import", json=[{"text": "hello"}]); assert r.status == 200, r.status
+        assert (await r.json())["imported"] == 1
         col = await (await c.post(P + "/collections", json={"name": "Best"})).json()
         r = await (await c.post(P + f"/collections/{col['id']}", json={"paths": ["x_00001.png"]})).json(); assert r["changed"] == 1
         r = await (await c.get(P + "/collections")).json(); assert r["collections"][0]["count"] == 1
