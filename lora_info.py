@@ -284,7 +284,8 @@ def public(item):
         label = civitai["model"] + (f" · {civitai['version']}" if civitai.get("version") else "")
     elif meta.get("title"):
         label = meta["title"]
-    mine = (item.get("words") or {}).get("mine") or []
+    words = item.get("words")
+    mine = (words.get("mine") or []) if isinstance(words, dict) else []
     return {
         "file": item.get("file", ""),
         "label": label,

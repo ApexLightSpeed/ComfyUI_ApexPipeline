@@ -27,6 +27,9 @@ m = lib.parse_parameters(P1)
 assert m["seed"] == 777 and m["steps"] == 12 and m["cfg"] == 1.0 and m["sampler"] == "euler" and m["model"] == "krea2_turbo", m
 assert m["negative"] == "blurry" and m["loras"] == ["film_grain"] and m["size"] == "1024x1024", m
 m2 = lib.parse_parameters(P2); assert m2["seed"] == 5 and m2["cfg"] == 4.5 and m2["negative"] == "" and m2["prompt"] == "a red fox", m2
+# A fractional step count (some tools write it) must drop that one value, not the whole metadata block.
+m3 = lib.parse_parameters("a cat\nNegative prompt: \nSteps: 12.5, Sampler: euler, CFG scale: 1, Seed: 42, Size: 512x512")
+assert m3["steps"] is None and m3["seed"] == 42 and m3["sampler"] == "euler" and m3["cfg"] == 1.0, m3
 
 r = lib.list_images(); assert r["total"] == 3, r
 assert {i["path"] for i in r["items"]} == {"a_00001.png", "sub/b_00001.png", "c_00001.png"}
@@ -58,6 +61,8 @@ lib.RATINGS.load()["images"]["a_00001.png"]["rating"] = 6
 assert lib.stats(min_count=1)["distribution"] == [1, 0, 1, 0, 0, 0]
 lib.RATINGS.load()["images"]["a_00001.png"]["rating"] = "not a number"
 assert lib.stats(min_count=1)["distribution"] == [1, 0, 1, 0, 0, 0]
+# The gallery reads ratings too: one bad value must not turn every request into an error.
+assert {i["path"]: i for i in lib.list_images(force=True)["items"]}["a_00001.png"]["rating"] == 0
 lib.RATINGS.load()["images"]["a_00001.png"]["rating"] = 5
 
 assert lib.thumb_bytes("a_00001.png", 128)[:4] == b"RIFF"

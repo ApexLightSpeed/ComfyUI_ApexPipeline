@@ -10,12 +10,11 @@ from __future__ import annotations
 from comfy_api.latest import io
 
 PIPE = io.Custom("LC_PIPE")
-MODEL = PIPE                      # legacy alias used by older modules
 VISION_MODEL = io.Custom("LC_VISION_MODEL")
 
 # Output slots of LCPipeOut (verified against the live schema: product_object_info.json)
 PO_MODEL, PO_CLIP, PO_VAE, PO_IMAGE = 1, 2, 3, 7
-PO_SEED, PO_TOTAL_STEPS, PO_CFG, PO_DETAILER_STEPS = 17, 18, 19, 25
+PO_SEED, PO_DETAILER_STEPS = 17, 25
 
 UNAVAILABLE = "UNAVAILABLE · "
 

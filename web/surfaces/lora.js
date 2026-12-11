@@ -246,8 +246,10 @@ export function addLoraStack(ctrl) {
     const next = signature();
     if (next === seen) return;
     seen = next;
-    if (rowsRoot.contains(document.activeElement) && document.activeElement?.classList?.contains("apx-lora-wordsinput")) {
-      pending = true;                      // the words box has the caret: paint later, keep what was typed
+    const typing = document.activeElement instanceof Element && rowsRoot.contains(document.activeElement)
+      && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA");
+    if (typing) {
+      pending = true;                      // a text box has the caret: paint later, keep what was typed
       return;
     }
     pending = false;

@@ -117,7 +117,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
   /* ===================== GALLERY ===================== */
   function galleryView(root) {
     const st = { sort: "newest", q: "", minRating: 0, flag: "", unrated: false, collection: "", tag: "", liked: false, items: [], total: 0,
-      selected: null, limit: 60, loading: false, collections: [], settings: { prune_drafts: true, draft_keep: 20 } };
+      selected: null, limit: 60, loading: false, again: null, collections: [], settings: { prune_drafts: true, draft_keep: 20 } };
     const side = h("div", { class: "apx-lib-side" });
     const grid = h("div", { class: "apx-grid" });
     const scroll = h("div", { class: "apx-lib-scroll" }, grid);
@@ -189,7 +189,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
     }
 
     async function load(reset, scan = false) {
-      if (st.loading) return;
+      if (st.loading) { st.again = { reset, scan }; return; }   // one queued reload, so a filter change is never dropped
       st.loading = true;
       count.textContent = scan ? "Scanning…" : "Loading…";
       try {
@@ -205,7 +205,11 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       } catch (error) {
         clear(grid); grid.append(emptyBlock("Library unavailable", error.message));
         count.textContent = "error";
-      } finally { st.loading = false; }
+      } finally {
+        st.loading = false;
+        const again = st.again; st.again = null;
+        if (again) load(again.reset, again.scan);
+      }
     }
 
     function emptyBlock(title, text) { return h("div", { class: "apx-lib-empty", style: { gridColumn: "1 / -1" } }, icon("image", 28), h("strong", {}, title), h("span", {}, text)); }
@@ -241,10 +245,12 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       paintDetail();
     }
     async function patch(item, fields) {
-      const result = await call("/rate", { method: "POST", body: { path: item.path, ...fields } });
-      Object.assign(item, result);
+      try {
+        const result = await call("/rate", { method: "POST", body: { path: item.path, ...fields } });
+        Object.assign(item, result);
+      } catch (error) { toast(error.message); return; }   // keys and stars keep the old value
       const el = [...grid.children].find((c) => c._path === item.path);
-      if (el) el.replaceWith(Object.assign(card(item)));
+      if (el) el.replaceWith(card(item));
       if (st.selected?.path === item.path) paintDetail();
       loadCollectionsQuiet();
     }
@@ -338,9 +344,8 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
 
     async function load() {
       try { const d = await call("/prompts"); st.prompts = d.prompts; st.folders = d.folders; } catch (e) { toast(e.message); }
-      paintSide(); paintList();
       if (st.selected) st.selected = st.prompts.find((p) => p.id === st.selected.id) || null;
-      paintEditor();
+      paintSide(); paintList(); paintEditor();
     }
     const allTags = () => [...new Set(st.prompts.flatMap((p) => p.tags || []))].sort((a, b) => a.localeCompare(b));
     function paintSide() {

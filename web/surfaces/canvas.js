@@ -4,7 +4,7 @@ import { getW, setW } from "../core/binding.js";
 import { openLibrary, toast } from "../library.js";
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { control, seedControl, pauseToggle, appendSection, fillFields, remembered, remember, firstImage, abs, libCall, draftPath, queueRaw, queueTo, freezeCanvas, canvasHolding, applyPrompt } from "./controls.js";
+import { control, seedControl, pauseToggle, appendSection, fillFields, remembered, remember, firstImage, abs, libCall, draftPath, queueRaw, queueTo, canvasHolding, applyPrompt } from "./controls.js";
 import { addLoraStack } from "./lora.js";
 import { reuseImage } from "./reuse.js";
 

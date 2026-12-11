@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -191,6 +192,18 @@ def folder_delete(name):
 _PARAM_KEYS = re.compile(r"(?:^|, )(Steps|Sampler|Scheduler|CFG scale|Seed|Size|Model|Denoising strength|Model hash)\s*:\s*")
 
 
+def _number(value, cast, default=None):
+    """`value` read as `cast(number)`, or `default` when it is missing or unreadable. One bad value (a fractional
+    step count, a hand-edited field) must never throw the rest of the metadata block away."""
+    text = re.sub(r"[^0-9.\-]", "", str(value if value is not None else ""))
+    if not re.search(r"\d", text):
+        return default
+    try:
+        return cast(text)
+    except (TypeError, ValueError):
+        return default
+
+
 def parse_parameters(text):
     """Civitai/A1111-style block: `prompt\\nNegative prompt: ...\\nSteps: 12, Sampler: euler, ...`."""
     out = {"prompt": "", "negative": "", "seed": None, "steps": None, "cfg": None, "sampler": "", "scheduler": "",
@@ -214,10 +227,9 @@ def parse_parameters(text):
     for i, (s, e, key) in enumerate(pos):
         end = pos[i + 1][0] if i + 1 < len(pos) else len(settings)
         pairs[key] = settings[e:end].strip().rstrip(",")
-    num = lambda v, cast: cast(re.sub(r"[^0-9.\-]", "", v)) if v and re.search(r"\d", v) else None
-    out["steps"] = num(pairs.get("Steps"), int)
-    out["cfg"] = num(pairs.get("CFG scale"), float)
-    out["seed"] = num(pairs.get("Seed"), int)
+    out["steps"] = _number(pairs.get("Steps"), int)
+    out["cfg"] = _number(pairs.get("CFG scale"), float)
+    out["seed"] = _number(pairs.get("Seed"), int)
     out["sampler"] = pairs.get("Sampler", "")
     out["scheduler"] = pairs.get("Scheduler", "")
     out["size"] = pairs.get("Size", "")
@@ -439,10 +451,13 @@ def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
     if len(names) < keep:
         return 0
     path = RATINGS._path()
-    try:
-        marks = (json.load(open(path, encoding="utf-8")).get("images", {}) if os.path.exists(path) else {})
-    except Exception:
-        return 0            # cannot tell what you rated: remove nothing
+    marks = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                marks = json.load(fh).get("images", {})
+        except Exception:
+            return 0            # cannot tell what you rated: remove nothing
     def _mtime(name):
         try:
             return os.path.getmtime(os.path.join(root, name))
@@ -465,10 +480,20 @@ def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
 
 
 def _rating_of(rel):
+    """One stored rating row, always readable: a hand-edited or out-of-range value falls back to the default
+    instead of turning every gallery request into an error."""
     r = RATINGS.load()["images"].get(rel, {})
-    return {"rating": int(r.get("rating", 0)), "flag": r.get("flag", ""), "tags": r.get("tags", []),
-            "notes": r.get("notes", ""), "elo": round(float(r.get("elo", ELO_START)), 1),
-            "duels": int(r.get("duels", 0)), "collections": r.get("collections", []), "liked": bool(r.get("liked"))}
+    rating = _number(r.get("rating"), int, 0)
+    elo = _number(r.get("elo"), float, ELO_START)
+    duels = _number(r.get("duels"), int, 0)
+    if not math.isfinite(elo):
+        elo = ELO_START
+    tags = r.get("tags") if isinstance(r.get("tags"), list) else []
+    collections = r.get("collections") if isinstance(r.get("collections"), list) else []
+    notes = r.get("notes") if isinstance(r.get("notes"), str) else ""
+    return {"rating": max(0, min(5, rating)), "flag": r.get("flag", ""), "tags": [str(t) for t in tags],
+            "notes": notes, "elo": round(elo, 1), "duels": max(0, duels),
+            "collections": collections, "liked": bool(r.get("liked"))}
 
 
 def list_images(sort="newest", min_rating=0, flag="", q="", collection="", tag="", unrated=False, offset=0, limit=120,

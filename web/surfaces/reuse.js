@@ -6,8 +6,6 @@ import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
 import { planCanvas, planLoraRows, planStudio, reuseMessage, loraSourceFor } from "./reuse-model.js";
 
-export { matchInstalledLora, canvasValuesFor, loraSourceFor } from "./reuse-model.js";
-
 const classOf = (n) => n?.comfyClass || n?.type;
 
 export function findStudio(canvas) {

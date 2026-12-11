@@ -65,7 +65,6 @@ const ICON_PATHS = {
   heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
   "external-link": "M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H7v10h10v-4h2v6H5z",
   workflow: "M4 4h6v6H4zm10 0h6v6h-6zM9 7h5v2H9zm5 7h6v6h-6zm-10 0h6v6H4zm3 0v-3h9v3h-2v-1H9v1z",
-  "scan-search": "M4 4h5v2H6v3H4zm11 0h5v5h-2V6h-3zM4 15h2v3h3v2H4zm14 3v-3h2v5h-5v-2zM10 10a4 4 0 1 1 7.1 2.5l3.2 3.2-1.4 1.4-3.2-3.2A4 4 0 0 1 10 10zm2 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0z",
   /* Identify: a barcode says "read this file's hash" and stays clear at 14px. */
   barcode: "M4 3h3v18H4zm5 0h2v18H9zm4 0h3v18h-3zm5 0h2v18h-2z",
   info: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3h2v2h-2zm0 4h2v6h-2z",
@@ -158,7 +157,7 @@ export function segmented(options, value, onChange, { title = "" } = {}) {
     const label = typeof opt === "string" ? opt : opt.label;
     const b = h("button", {
       class: "apx-seg-btn", type: "button", role: "radio",
-      "aria-checked": val === value ? "true" : "false",
+      "aria-checked": val === value ? "true" : "false", dataset: { value: String(val) },
       onclick: () => { setSegmented(root, val); onChange(val); },
     }, label);
     root.append(b);
@@ -186,7 +185,7 @@ export function segmented(options, value, onChange, { title = "" } = {}) {
 
 export function setSegmented(root, value) {
   for (const b of root.querySelectorAll(".apx-seg-btn")) {
-    const on = b.textContent === value || b.dataset.value === value;
+    const on = b.dataset.value === String(value);
     b.classList.toggle("is-active", on);
     b.setAttribute("aria-checked", on ? "true" : "false");
     b.setAttribute("tabindex", on ? "0" : "-1");
@@ -195,9 +194,9 @@ export function setSegmented(root, value) {
 
 /* Editable numeral: large tabular display, commit on Enter/blur, clamped. The caller sets a fixed width class
    (apx-num-int / apx-num-dec / apx-num-seed), so the same setting is the same size on every card. */
-export function numeral(value, onChange, { min = 0, max = Number.MAX_SAFE_INTEGER, step = 1, decimals = 0, hero = false, stepper = false, title = "" } = {}) {
+export function numeral(value, onChange, { min = 0, max = Number.MAX_SAFE_INTEGER, step = 1, decimals = 0, stepper = false, title = "" } = {}) {
   const input = h("input", {
-    class: "apx-num" + (hero ? " apx-num-hero" : ""), type: "text",
+    class: "apx-num", type: "text",
     inputmode: decimals ? "decimal" : "numeric", value: fmt(value, decimals),
     "aria-label": title, title,
   });

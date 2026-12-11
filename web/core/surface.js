@@ -79,11 +79,9 @@ export function mountSurface(node, spec) {
     get props() { return uiProps(node); },
     signal: abort.signal,
     refreshers: [],
-    resizeHandlers: [],
     onExecuted: null,
     banner: null,
     onRefresh(fn) { this.refreshers.push(fn); },
-    onResize(fn) { if (typeof fn === "function") this.resizeHandlers.push(fn); },
     surfaceHeightBudget() { return Math.max(0, Number(node.size?.[1]) - TITLE_H - MARGIN * 4); },
     refresh() {
       for (const fn of this.refreshers) {
@@ -126,10 +124,7 @@ export function mountSurface(node, spec) {
       mountCheckTimeout = settleTimeout = focusRestoreTimeout = resizeIdleTimer = 0;
       for (const input of el.querySelectorAll("input, textarea")) input._apxCancel?.();
       this.refreshers.length = 0;
-      this.resizeHandlers.length = 0;
       this.onExecuted = null;
-      this.onGenerationTiming = null;
-      this.runTimer = null;
       this.timingSummary = null;
       if (node._apxCtrl === this) node._apxCtrl = null;
     },
@@ -346,6 +341,11 @@ export function mountSurface(node, spec) {
     portArt.src = "data:,";
     node.onDrawTitleBar = prevTitleBar;
     node.onDrawBackground = prevBackground;
+    if (Object.prototype.hasOwnProperty.call(node, "_apxModeDraw")) {   // decorateCard wrapped it: put the original back
+      node.onDrawForeground = node._apxModeDraw;
+      delete node._apxModeDraw;
+      delete node._apxModePaint;
+    }
     node.onRemoved = prevRemoved;
     node.onResize = prevResize;
     if (prevExecuted) node.onExecuted = prevExecuted;
@@ -355,9 +355,6 @@ export function mountSurface(node, spec) {
 
   node.onResize = function () {
     prevResize?.apply(this, arguments);
-    for (const fn of ctrl.resizeHandlers) {
-      try { fn(); } catch (e) { console.error("[Apex] resize handler failed", e); }
-    }
     applyContentChange(true);
   };
 
@@ -484,7 +481,6 @@ export function mountSurface(node, spec) {
 
   ctrl.handleExecuted = (msg) => {
     try { ctrl.onExecuted?.(msg); } catch (e) { console.error("[Apex] onExecuted handler failed", e); }
-    try { ctrl.runTimer?.acceptMessage(msg); } catch (e) { console.error("[Apex] timer payload handling failed", e); }
     try { ctrl.timingSummary?.acceptMessage(msg); } catch (e) { console.error("[Apex] timing summary rendering failed", e); }
     ctrl.refresh();
   };

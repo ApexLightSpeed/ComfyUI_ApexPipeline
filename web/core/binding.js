@@ -141,15 +141,3 @@ export function comboBuiltins(node, name) {
   const split = splitModelOptions(comboOptions(node, name));
   return split ? split.builtins.map((v) => ({ value: v, raw: v, label: v.replace(/^★\s*/, "★ ") })) : [];
 }
-
-export function familyBadge(name) {
-  const n = String(name || "").toLowerCase();
-  if (n.includes("krea")) return "Krea";
-  if (n.includes("flux")) return "FLUX";
-  if (n.includes("qwen")) return "Qwen";
-  if (n.includes("sd3") || n.includes("sd3.5")) return "SD3";
-  if (n.includes("sdxl") || n.includes("xl")) return "XL";
-  if (n.includes("wan")) return "Wan";
-  if (n.includes("chroma")) return "Chroma";
-  return "";
-}

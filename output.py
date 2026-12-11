@@ -51,9 +51,6 @@ def stamp_workflow_credit(extra_pnginfo):
         pass
 
 
-DRAFT_FOLDER = "APEX/drafts"
-
-
 def stamped_metadata(g, pipe):
     """LC Save Metadata node for `pipe`, with the 'made with APEX' stamp in a free-text field Lonecatone's node really has."""
     meta_args = dict(pipe=pipe)
@@ -71,10 +68,10 @@ def add_draft_save(g, image, pipe):
     require_upstream("LCSaveImage", "LCSaveImageMetadata")
     try:   # keep the drafts folder small; housekeeping must never stop a generation
         from . import library
-        library.prune_drafts(folder=DRAFT_FOLDER)
+        library.prune_drafts(folder=library.DRAFT_FOLDER)
     except Exception:
         pass
-    g.node("LCSaveImage", images=image, filename="APEX_draft_%seed", path=DRAFT_FOLDER, format="png", quality=95,
+    g.node("LCSaveImage", images=image, filename="APEX_draft_%seed", path=library.DRAFT_FOLDER, format="png", quality=95,
            embed_workflow=True, embed_civitai=True, hash_resources=False, metadata=stamped_metadata(g, pipe))
 
 

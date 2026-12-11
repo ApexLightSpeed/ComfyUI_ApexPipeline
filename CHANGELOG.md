@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.1
+
+A review release: bug fixes and dead code removed. No node input changed, so saved workflows keep working.
+
+- **Library: one bad stored value no longer breaks the gallery.** A hand-edited or out-of-range rating or duel score is read as its default instead of turning every request into an error. The Insights panel already worked this way.
+- **Image metadata with a fractional step count** (for example `Steps: 12.5`) keeps the rest of its block: sampler, seed, size and model are read as before, and only the value that cannot be a whole number is left empty.
+- **Style preset buttons** step one option at a time with the arrow keys (they jumped back to the first option, because the label and the value differ).
+- **LoRA trigger words**: while you type your own words, a LoRA-info update no longer repaints the row and clears what you typed.
+- **A failed rating click** now shows a short message instead of doing nothing. The same keys and stars also keep their old value instead of showing an unsaved one.
+- **Gallery filters and sort** are no longer dropped when you change them while a request is still loading.
+- **Prompt library** paints the list after it refreshes the selection, so the highlighted prompt matches the editor.
+- Duel cards: the small stars no longer look clickable. They were not wired to anything.
+- Old drafts: the cleanup reads your ratings file and closes it.
+- One owner for the drafts folder name (`library.py`), and the LoRA info store tolerates a hand-edited `words` field.
+- Dead code and its styles removed: the unused licence stub, the legacy card timer and its CSS, an unused model-family badge, the old `scan-search` icon, the unused numeral `hero` size, the unused card `onResize` hook, and three unused constants in `common.py`.
+
 ## 3.2.0
 
 A repair release from a second audit. No node input changed, so saved workflows keep working.
