@@ -1,11 +1,11 @@
 /* Surface factory: one DOM surface per node via addDOMWidget, dual-renderer safe.
-   Contract (docs/research/n1_frontend_architecture.md §8):
+   Contract (docs/frontend-contract.md):
    - unique widget type 'apex.surface' (no Vue registry collision)
    - element owns intrinsic height (min-height + height:100%); classic probes report it
    - state lives on the controller + node.properties, never in mount-local variables
    - no node.size → element height writes in Vue mode (measure→resize loop)
 
-   Performance contract (tests/browser/artifacts/event_diagnosis.json):
+   Performance contract (measured against the host frontend):
    The host calls getHeight/getMinHeight from node.arrange() on EVERY drawn
    frame in both renderers. Probes must therefore be O(1): they return a cached
    height and only re-measure when contentChanged()/onResize invalidated it.

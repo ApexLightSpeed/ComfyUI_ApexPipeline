@@ -1,5 +1,38 @@
 # Changelog
 
+## 3.2.0
+
+A repair release from a second audit. No node input changed, so saved workflows keep working.
+
+- **Rescan output folder** now really reads the folder, even when you press it twice within two seconds: a deleted file disappears at once. Opening the gallery and changing a filter still reuse the 2-second cache, so a big output folder stays fast.
+- **LoRA rows** show the strength slider and its number all the time, on one 34px line: drag it, type it, or use the arrow keys. The slider covers -2 to 2; the number takes any value from -100 to 100 for unusual LoRAs, and the slider pins at its end when the value is outside its range. The caret still opens order, file name and base model. The real Civitai name sits above the file name.
+- **Every fold arrow** is one SVG chevron, pinned to the right edge of its section head on every card (it used to sit right after the title and looked clipped). **Every short dropdown** now draws the same chevron, in the same place, instead of the browser's own arrow.
+- **Space, spent where it helps**: Width, Height and Seed share one row on Canvas, with the dice and lock grouped in the ratio row; Save drafts sits on one short line under Generate, and its long sentence moved into an info dot; the fix and Upscale cards put Seed and Pause in one *Seed & flow* section; Target puts What to find and Threshold on one row, with the area prompt and the SAM 3 file on a full row each (no empty hole); Redraw uses three columns.
+- **One grid on every card**: two columns, the label above its control, the same fixed width for the same number, and dropdowns that line up. The aspect-ratio chips wrap inside their own row, so no chip is hidden and the scrollbar that looked like two extra chips is gone; the swap button stays at the end.
+- **Library settings**: switch automatic draft cleanup off without touching a node or a workflow. The panel says how many drafts are kept and that liked, rated, tagged, picked and collected drafts are always kept.
+- **Identify** has a clearer barcode icon, and its explanation moved into the button's tooltip: it reads each LoRA file to make a SHA-256 hash and sends the hash to civitai.com. No file is uploaded. The long sentence no longer sits on the card.
+- The heart keeps its rose colour through theme tokens instead of a hard-coded value.
+- The release ZIP is built by `dev/build_zip.py`: one `apex/` folder, no `__pycache__`, no `.pyc`, no dev files. CI checks it.
+- README: the testing section now says what was and was not checked.
+- `dev/run_tests.py` runs every offline test with one command.
+
+## 3.1.0
+
+A hardening release. No node, input or workflow changed, so saved workflows keep working. New: **Undo last duel**. The rest is repair work from a full audit of the pack.
+
+- **Undo last duel** in the Duel view. One wrong click no longer changes two scores for good: the button puts both images back to the rank they had before your last choice. It works one level deep, and it is off when there is nothing to undo. The duel card and the gallery now also show how settled a rank is (`provisional`, `fair`, `settled`) with the duel count, instead of a bare number.
+- One data folder for everybody: the library and the LoRA info store now find the ComfyUI user folder through one shared helper, so a multi-user install no longer mixes ratings and prompts. Single-user installs keep their folder.
+- Faster gallery on big output folders: the folder is scanned at most every 2 seconds, paging and filters reuse the index, and the first page is 60 cards instead of 160. **Rescan output folder** still reads everything.
+- Thumbnails are pruned: a thumbnail whose picture changed or disappeared is deleted, so the cache no longer grows forever.
+- **Insights** sees a new save straight away instead of showing old numbers until the next scan.
+- Failures now leave a clear line in `comfyui.log`: the APEX log name, the route, the error type and a traceback on a 500. The UI message stays short. In the console the APEX lines no longer say `print` output.
+- The preview filter checks its host hooks before it installs, and says once (in the log) if ComfyUI changed one, instead of silently showing a second thumbnail.
+- Library and picker: the dialog takes focus on open, Tab stays inside it, Escape closes it and focus comes back. Star groups read `Rating: 3 of 5`, and the status chip on every card names its stage.
+- Cards follow the host again: Ctrl+B and the node menu update the chip and the bypass banner without a click.
+- Narrow nodes: the five style buttons scroll inside their box instead of pushing the last one out of the card.
+- Code: `web/surfaces.js` was split into `web/surfaces/` (one file per card), dead CSS from removed features is gone, the empty licence stub is gone, and the front-end rules of the host are written down in `docs/frontend-contract.md`.
+- The two broken document references now point at real text, and the Checkpoint card no longer shows the word `null`.
+
 ## 3.0.0
 
 First release of APEX: a new interface for Krea 2 in ComfyUI, built on Lonecatone's nodes. Sixteen nodes, seven workflows, a prompt library and a rating gallery.

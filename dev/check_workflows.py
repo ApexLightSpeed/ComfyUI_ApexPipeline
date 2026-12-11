@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Validates every workflow in workflows/ against the node schemas: links, slots, types, widget counts, combo values."""
-import json, sys
+import json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = json.load(open(ROOT / "dev/apex_v1_schema.json", encoding="utf-8"))
+# Hidden inputs a node may ask ComfyUI for. A typo here is invisible in the schema file, so it is checked in the source.
+HIDDEN_OK = {"extra_pnginfo", "prompt", "workflow", "dynprompt", "unique_id", "auth_token"}
 SOCKETS = {"IMAGE", "MASK", "LC_PIPE", "LATENT", "MODEL", "CLIP", "VAE", "CONDITIONING", "LC_VISION_MODEL"}
 NATIVE_OUT = {"LoadImage": ["IMAGE", "MASK"]}
 problems = []
+for source in sorted(ROOT.glob("*.py")):
+    for name in re.findall(r"io\.Hidden\.(\w+)", source.read_text(encoding="utf-8")):
+        if name not in HIDDEN_OK:
+            problems.append(f"{source.name}: unknown hidden input io.Hidden.{name}")
 for path in sorted((ROOT / "workflows").glob("*.json")):
     wf = json.load(open(path, encoding="utf-8")); name = path.name
     nodes = {n["id"]: n for n in wf["nodes"]}

@@ -2,7 +2,7 @@
    One overlay (portal on document.body). Talks only to /apex/library/* routes; never touches generation. */
 
 import { api } from "../../scripts/api.js";
-import { h, icon, button, iconButton, clear } from "./core/dom.js";
+import { h, icon, button, iconButton, clear, toggle } from "./core/dom.js";
 
 const BASE = "/apex/library";
 
@@ -32,8 +32,11 @@ const thumbUrl = (path, size = 360) => `${BASE}/thumb?size=${size}&path=${encode
 
 /* ---------- stars ---------- */
 export function stars(value, onChange, { large = false } = {}) {
-  const root = h("span", { class: "apx-stars" + (large ? " apx-stars-lg" : ""), role: "group", "aria-label": "Rating" });
-  const paint = (v) => [...root.children].forEach((b, i) => b.classList.toggle("is-on", i < v));
+  const root = h("span", { class: "apx-stars" + (large ? " apx-stars-lg" : ""), role: "group", "aria-label": "Rating: 0 of 5" });
+  const paint = (v) => {
+    root.setAttribute("aria-label", `Rating: ${v} of 5`);   // the value is readable, not just the stars
+    [...root.children].forEach((b, i) => b.classList.toggle("is-on", i < v));
+  };
   for (let n = 1; n <= 5; n++) {
     root.append(h("button", {
       class: "apx-star", type: "button", title: `${n} star${n > 1 ? "s" : ""}`, "aria-label": `${n} stars`,
@@ -46,6 +49,9 @@ export function stars(value, onChange, { large = false } = {}) {
   return root;
 }
 
+/* How far a duel rank can be trusted, as a label from the number of duels. This is not a statistical interval. */
+const eloConfidence = (duels) => (duels >= 15 ? "settled" : duels >= 5 ? "fair" : "provisional");
+
 let active = null;   // singleton overlay
 
 export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage = null } = {}) {
@@ -54,6 +60,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
   let cb = { onUsePrompt, onReuseImage };
   const abort = new AbortController();
   const signal = abort.signal;
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;   // focus goes back here on close
 
   const veil = h("div", { class: "apx-portal apx-lib-veil", role: "dialog", "aria-modal": "true", "aria-label": "APEX Library" });
   const win = h("div", { class: "apx-lib" });
@@ -90,15 +97,27 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
     abort.abort();
     veil.remove();
     active = null;
+    if (opener?.isConnected) opener.focus?.();
   }
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { e.stopPropagation(); close(); }
   }, { signal, capture: true });
+  // Tab stays inside the dialog: the page behind it is not reachable while it is open.
+  veil.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const list = [...veil.querySelectorAll("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
+      .filter((el) => !el.disabled && el.getClientRects().length > 0);
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1];
+    const inside = veil.contains(document.activeElement);
+    if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+  }, { signal });
 
   /* ===================== GALLERY ===================== */
   function galleryView(root) {
     const st = { sort: "newest", q: "", minRating: 0, flag: "", unrated: false, collection: "", tag: "", liked: false, items: [], total: 0,
-      selected: null, limit: 160, loading: false, collections: [] };
+      selected: null, limit: 60, loading: false, collections: [], settings: { prune_drafts: true, draft_keep: 20 } };
     const side = h("div", { class: "apx-lib-side" });
     const grid = h("div", { class: "apx-grid" });
     const scroll = h("div", { class: "apx-lib-scroll" }, grid);
@@ -107,7 +126,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
     const search = h("input", { class: "apx-text apx-grow", type: "search", placeholder: "Search prompt, model, tag, note…", "aria-label": "Search images" });
     const sort = h("select", { class: "apx-text apx-select", "aria-label": "Sort" },
       ...[["newest", "Newest"], ["rating", "Best rated"], ["elo", "Duel rank"], ["oldest", "Oldest"], ["name", "Name"]].map(([v, l]) => h("option", { value: v }, l)));
-    const refresh = iconButton("history", () => load(true), { title: "Rescan output folder" });
+    const refresh = iconButton("history", () => load(true, true), { title: "Rescan output folder" });
     let debounce = 0;
     search.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => { st.q = search.value; load(true); }, 220); }, { signal });
     sort.addEventListener("change", () => { st.sort = sort.value; load(true); }, { signal });
@@ -148,20 +167,35 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
         if (name && name.trim()) { await call("/collections", { method: "POST", body: { name } }); await loadCollections(); }
       }, { kind: "quiet", iconName: "plus" });
       side.append(h("div", {}, h("h4", { class: "apx-lib-h" }, "My collections"), st.collections.length ? cols : h("div", { class: "apx-modehint" }, "Group your favourites into albums. Right-click a collection to rename or delete it."), add));
+      const prune = toggle(st.settings.prune_drafts !== false, async (on) => {
+        try {
+          st.settings = await call("/settings", { method: "POST", body: { prune_drafts: on } });
+          toast(on ? "Old drafts are removed automatically" : "Old drafts are kept: nothing is removed automatically");
+        } catch (error) { toast(error.message); }
+        paintSide();
+      }, { label: "Remove old drafts automatically", title: "Keep the drafts folder small. Liked, rated, tagged, picked and collected drafts are never removed." });
+      side.append(h("div", {}, h("h4", { class: "apx-lib-h" }, "Library settings"),
+        h("div", { class: "apx-lib-setting" }, prune, h("span", {}, "Remove old drafts automatically")),
+        h("div", { class: "apx-modehint" }, `Keeps the newest ${st.settings.draft_keep || 20} drafts. Liked, rated, tagged, picked and collected drafts are always kept.`)));
       side.append(h("div", { class: "apx-modehint" }, "Keys: 1–5 rate · 0 clear · P pick · X reject · L like · ←/→ move"));
+    }
+    async function loadSettings() {
+      try { st.settings = await call("/settings"); } catch { /* defaults stay */ }
+      paintSide();
     }
     async function loadCollections() {
       try { st.collections = (await call("/collections")).collections; } catch { st.collections = []; }
       paintSide(); paintDetail();
     }
 
-    async function load(reset) {
+    async function load(reset, scan = false) {
       if (st.loading) return;
       st.loading = true;
-      count.textContent = "Scanning…";
+      count.textContent = scan ? "Scanning…" : "Loading…";
       try {
         const q = new URLSearchParams({ sort: st.sort, q: st.q, min_rating: st.minRating, flag: st.flag, collection: st.collection, tag: st.tag,
-          unrated: st.unrated ? "1" : "0", liked: st.liked ? "1" : "0", offset: reset ? 0 : st.items.length, limit: st.limit });
+          unrated: st.unrated ? "1" : "0", liked: st.liked ? "1" : "0", offset: reset ? 0 : st.items.length, limit: st.limit,
+          refresh: "1", scan: scan ? "1" : "0" });   // scan=1 (Rescan) walks the folder even inside the 2 s cache
         const data = await call("/images?" + q.toString());
         st.items = reset ? data.items : st.items.concat(data.items);
         st.total = data.total;
@@ -244,7 +278,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       const kv = h("dl", { class: "apx-kv" });
       for (const [k, v] of [["File", item.name], ["Size", item.w ? `${item.w} × ${item.h}` : "—"], ["Seed", item.seed ?? "—"], ["Steps / CFG", item.steps ? `${item.steps} / ${item.cfg ?? "—"}` : "—"],
         ["Sampler", [item.sampler, item.scheduler].filter(Boolean).join(" · ") || "—"], ["Model", item.model || "—"], ["LoRAs", (item.loras || []).join(", ") || "—"],
-        ["Duel rank", item.duels ? `${Math.round(item.elo)} (${item.duels} duels)` : "not ranked yet"], ["Saved", new Date(item.mtime * 1000).toLocaleString()]]) kv.append(h("dt", {}, k), h("dd", {}, String(v)));
+        ["Duel rank", item.duels ? `${Math.round(item.elo)} · ${eloConfidence(item.duels)} (${item.duels} duels)` : "not ranked yet"], ["Saved", new Date(item.mtime * 1000).toLocaleString()]]) kv.append(h("dt", {}, k), h("dd", {}, String(v)));
       detail.append(
         h("img", { class: "apx-detail-img", src: thumbUrl(item.path, 1024), alt: item.name, onclick: () => window.open(viewUrl(item.path), "_blank"), style: { cursor: "zoom-in" } }),
         h("div", {}, rating), flagRow,
@@ -276,7 +310,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       }
     }, { signal });
 
-    paintSide(); paintDetail(); loadCollections(); load(true);
+    paintSide(); paintDetail(); loadCollections(); loadSettings(); load(true);
   }
 
   /* ===================== PROMPTS ===================== */
@@ -380,18 +414,29 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
 
   /* ===================== DUEL ===================== */
   function duelView(root) {
-    const st = { pair: null, minRating: 0, collection: "", collections: [], busy: false };
+    const st = { pair: null, minRating: 0, collection: "", collections: [], busy: false, canUndo: false };
     const stage = h("div", { class: "apx-duel" });
     const minSel = h("select", { class: "apx-text apx-select", "aria-label": "Minimum rating" }, ...[[0, "All images"], [3, "3★ and up"], [4, "4★ and up"], [5, "5★ only"]].map(([v, l]) => h("option", { value: v }, l)));
     const colSel = h("select", { class: "apx-text apx-select", "aria-label": "Collection" }, h("option", { value: "" }, "Any collection"));
     const note = h("span", { class: "apx-lib-count" }, "Pick the better image. Your choices build a personal ranking.");
     minSel.addEventListener("change", () => { st.minRating = Number(minSel.value); next(); }, { signal });
     colSel.addEventListener("change", () => { st.collection = colSel.value; next(); }, { signal });
-    root.append(h("div", { class: "apx-lib-main" }, h("div", { class: "apx-lib-bar" }, minSel, colSel, button("Skip", () => next(), { kind: "ghost" }), note), stage));
+    const undo = button("Undo last duel", async () => {
+      try { await call("/duel/undo", { method: "POST" }); toast("Undid the last duel. Both scores are back."); }
+      catch (error) { toast(error.message); }
+      await next();
+    }, { kind: "ghost", iconName: "history", title: "Put both images back to the rank they had before your last choice" });
+    undo.disabled = true;
+    root.append(h("div", { class: "apx-lib-main" }, h("div", { class: "apx-lib-bar" }, minSel, colSel, button("Skip", () => next(), { kind: "ghost" }), undo, note), stage));
     call("/collections").then((d) => { for (const c of d.collections) colSel.append(h("option", { value: c.id }, c.name)); }).catch(() => {});
 
     async function next() {
-      try { st.pair = (await call(`/duel?min_rating=${st.minRating}&collection=${st.collection}`)).pair; } catch (e) { toast(e.message); }
+      try {
+        const data = await call(`/duel?min_rating=${st.minRating}&collection=${st.collection}`);
+        st.pair = data.pair;
+        st.canUndo = !!data.can_undo;
+        undo.disabled = !st.canUndo;
+      } catch (e) { toast(e.message); }
       paint();
     }
     async function choose(w, l, el) {
@@ -403,7 +448,8 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
     function side(item, other) {
       const img = h("div", { class: "apx-duel-img", style: { backgroundImage: `url("${thumbUrl(item.path, 1024)}")` }, tabindex: "0", role: "button", "aria-label": "Choose this image", onclick: () => choose(item, other, img) });
       img.addEventListener("keydown", (e) => { if (e.key === "Enter") choose(item, other, img); }, { signal });
-      return h("div", { class: "apx-duel-side" }, img, h("div", { class: "apx-duel-meta" }, h("span", {}, item.name), h("span", {}, item.duels ? `rank ${Math.round(item.elo)}` : "new"), stars(item.rating, null)));
+      return h("div", { class: "apx-duel-side" }, img, h("div", { class: "apx-duel-meta" }, h("span", {}, item.name),
+        h("span", { title: `${item.duels || 0} duels: the label says how settled this rank is` }, item.duels ? `rank ${Math.round(item.elo)} · ${eloConfidence(item.duels)}` : "new"), stars(item.rating, null)));
     }
     function paint() {
       clear(stage);
@@ -448,5 +494,9 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
 
   active = { show, close, setCallbacks(next) { cb = next; } };
   show(tab);
+  // Start on the search box (or the first field of the tab), so typing works at once.
+  const firstField = veil.querySelector(".apx-lib-bar input, .apx-lib-bar select")
+    || veil.querySelector(".apx-lib-body input, .apx-lib-body button") || closeBtn;
+  firstField.focus?.();
   return active;
 }

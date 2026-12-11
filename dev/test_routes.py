@@ -38,6 +38,12 @@ async def main():
         a, b = r["pair"][0]["path"], r["pair"][1]["path"]
         r = await (await c.post(P + "/duel", json={"winner": a, "loser": b})).json(); assert r["winner"]["elo"] > r["loser"]["elo"]
         r = await (await c.get(P + "/stats")).json(); assert r["rated"] == 1
+        r = await (await c.get(P + "/settings")).json(); assert r["prune_drafts"] is True and r["draft_keep"] == 20
+        r = await (await c.post(P + "/settings", json={"prune_drafts": False})).json(); assert r["prune_drafts"] is False
+        r = await (await c.get(P + "/settings")).json(); assert r["prune_drafts"] is False
+        # Rescan (scan=1) reads the folder even when a walk just ran, so a deleted file is noticed at once
+        os.remove(os.path.join(out, "y_00001.png"))
+        r = await (await c.get(P + "/images?scan=1")).json(); assert r["total"] == 1, r
         assert (await c.delete(P + f"/prompts/{pid}")).status == 200
         assert (await c.delete(P + f"/collections/{col['id']}")).status == 200
     print("routes: all tests passed")

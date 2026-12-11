@@ -73,7 +73,7 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
                      "LCBatchImageComparer")
     if unavailable_value(sam3_model):
         raise RuntimeError("No local SAM 3 model found. Put a SAM 3 file where Lonecatone's detailers expect it "
-                           "(see INSTALL.md), restart ComfyUI, and pick it in this node.")
+                           "(see README: Install, Your first run), restart ComfyUI, and pick it in this node.")
     if not str(target or "").strip():
         raise RuntimeError("Type what the detailer should look for (for example: Face).")
     g = GraphBuilder()

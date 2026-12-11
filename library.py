@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import threading
@@ -20,10 +21,23 @@ import uuid
 
 from PIL import Image
 
+try:                        # loaded as part of the package (ComfyUI)
+    from .apex_paths import apex_dir
+except ImportError:         # loaded as a standalone file by the offline tests
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("apex_paths", os.path.join(os.path.dirname(os.path.abspath(__file__)), "apex_paths.py"))
+    _paths = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_paths)
+    apex_dir = _paths.apex_dir
+
+log = logging.getLogger("APEX")
+
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 META_VERSION = 3   # bump when read_image_meta learns something new: older index entries are re-read once
 ELO_START, ELO_K = 1000.0, 32.0
+SCAN_MIN_INTERVAL = 2.0   # seconds between two walks of the output folder, however many requests arrive
 _LOCK = threading.RLock()
+_last_scan = [0.0]
 
 
 # --------------------------------------------------------------------------------------
@@ -31,7 +45,7 @@ _LOCK = threading.RLock()
 # --------------------------------------------------------------------------------------
 def _dirs():
     import folder_paths
-    base = os.path.join(folder_paths.get_user_directory(), "default", "apex")
+    base = apex_dir()
     os.makedirs(os.path.join(base, "thumbs"), exist_ok=True)
     return base, folder_paths.get_output_directory()
 
@@ -47,7 +61,7 @@ def _read_json(path, default):
             os.replace(path, path + f".broken-{int(time.time())}")
         except OSError:
             pass
-        print(f"[APEX] could not read {path}: {error}")
+        log.warning("could not read %s: %s", path, error)
         return default
 
 
@@ -332,11 +346,26 @@ def safe_rel(rel):
     return rel if os.path.isfile(full) else None
 
 
-def refresh_index(max_seconds=20.0):
-    """Incrementally index the output folder. New/changed files are parsed once, removed files dropped."""
+def refresh_index(max_seconds=20.0, min_interval=None, force=False):
+    """Incrementally index the output folder. New/changed files are parsed once, removed files dropped.
+
+    The folder is walked and the images are read WITHOUT holding the lock: that takes seconds on a big folder and
+    would freeze every other library request. The result is then merged into the stored index under the lock, so two
+    refreshes (the gallery auto-refreshes, and a save can trigger one) never write their stale copies over each other.
+
+    A walk is also refused when one just ran (min_interval, in seconds): every open, filter change and page request
+    asks for the gallery, and each one must not walk a 10k-image output folder again. The last answer is used instead.
+    `force=True` (the Rescan button) skips that guard, so a file deleted a moment ago is noticed at once.
+    """
     _, out_dir = _dirs()
-    idx = INDEX.load()["files"]
-    seen, started, changed = set(), time.time(), False
+    if min_interval is None:
+        min_interval = SCAN_MIN_INTERVAL
+    with _LOCK:
+        if not force and min_interval and time.time() - _last_scan[0] < min_interval:
+            return INDEX.load()["files"]      # a walk just ran: its answer is fresh enough
+        _last_scan[0] = time.time()
+        snapshot = dict(INDEX.load()["files"])
+    found, seen, started = {}, set(), time.time()
     for root, dirs, files in os.walk(out_dir):
         dirs[:] = [d for d in dirs if not d.startswith(".")]
         for name in files:
@@ -349,32 +378,58 @@ def refresh_index(max_seconds=20.0):
                 st = os.stat(full)
             except OSError:
                 continue
-            entry = idx.get(rel)
+            entry = snapshot.get(rel)
             if entry and entry.get("mtime") == st.st_mtime and entry.get("size") == st.st_size \
                     and entry.get("v") == META_VERSION:
                 continue
             if time.time() - started > max_seconds:
                 continue    # indexed on the next refresh
-            idx[rel] = {"mtime": st.st_mtime, "size": st.st_size, "v": META_VERSION, "meta": read_image_meta(full)}
-            changed = True
-    for rel in list(idx):
-        if rel not in seen:
-            idx.pop(rel)
-            changed = True
-    if changed:
+            found[rel] = {"mtime": st.st_mtime, "size": st.st_size, "v": META_VERSION, "meta": read_image_meta(full)}
+    gone = [rel for rel in snapshot if rel not in seen]
+    if not found and not gone:
+        return snapshot
+    with _LOCK:
+        idx = INDEX.load()["files"]
+        idx.update(found)
+        for rel in gone:
+            idx.pop(rel, None)
         INDEX.save()
+    prune_thumbs(idx)     # a source that changed or went away leaves its old thumbnail behind
     return idx
 
 
 DRAFT_FOLDER = "APEX/drafts"    # where Canvas saves its drafts (output.py passes the same folder)
 DRAFT_KEEP = 20                 # newest drafts kept on disk
 
+# Library settings. A JSON file, not a node widget: turning automatic draft cleanup off must never change a node
+# schema or make an existing workflow need an update.
+SETTINGS = Store("settings.json", lambda: {"prune_drafts": True})
+
+
+def settings_get():
+    """The library settings the UI shows: automatic draft cleanup and how many drafts it keeps."""
+    data = SETTINGS.load()
+    return {"prune_drafts": bool(data.get("prune_drafts", True)), "draft_keep": DRAFT_KEEP}
+
+
+def settings_set(body):
+    """Change a library setting. Unknown keys are ignored, so an older UI can never corrupt the file."""
+    data = SETTINGS.load()
+    with _LOCK:
+        if "prune_drafts" in body:
+            data["prune_drafts"] = bool(body["prune_drafts"])
+        SETTINGS.save()
+    return settings_get()
+
 
 def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
     """Keep the drafts folder from growing for ever. Canvas saves a draft of every picture it makes; this is called just
     before a new one is written, so afterwards the folder holds `keep` files at most. Only files inside that one folder are
     ever looked at. A draft you did anything with in the library (liked it, star rating, pick, tags, notes, a collection)
-    is never removed. If the ratings cannot be read, nothing is removed. -> how many files were removed."""
+        is never removed. If the ratings cannot be read, nothing is removed. -> how many files were removed.
+    """
+    if not SETTINGS.load().get("prune_drafts", True):
+        return 0            # automatic cleanup is switched off in the library settings
     _, out_dir = _dirs()
     root = os.path.join(out_dir, *folder.split("/"))
     try:
@@ -388,7 +443,13 @@ def prune_drafts(keep=DRAFT_KEEP, folder=DRAFT_FOLDER):
         marks = (json.load(open(path, encoding="utf-8")).get("images", {}) if os.path.exists(path) else {})
     except Exception:
         return 0            # cannot tell what you rated: remove nothing
-    names.sort(key=lambda n: os.path.getmtime(os.path.join(root, n)), reverse=True)    # newest first
+    def _mtime(name):
+        try:
+            return os.path.getmtime(os.path.join(root, name))
+        except OSError:
+            return 0.0          # gone or unreadable: it sorts last and the remove below just fails quietly
+
+    names.sort(key=_mtime, reverse=True)    # newest first
     removed = 0
     for name in names[max(keep - 1, 0):]:                                            # the new draft takes one place
         mark = marks.get(f"{folder}/{name}") or {}
@@ -411,8 +472,8 @@ def _rating_of(rel):
 
 
 def list_images(sort="newest", min_rating=0, flag="", q="", collection="", tag="", unrated=False, offset=0, limit=120,
-                refresh=True, liked=False):
-    idx = refresh_index() if refresh else INDEX.load()["files"]
+                refresh=True, liked=False, force=False):
+    idx = refresh_index(force=force) if refresh else INDEX.load()["files"]
     rows, needle = [], str(q or "").lower().strip()
     for rel, e in idx.items():
         r = _rating_of(rel)
@@ -548,23 +609,72 @@ def duel_result(winner, loser):
     data = RATINGS.load()
     with _LOCK:
         rw, rl = data["images"].setdefault(w, {}), data["images"].setdefault(l, {})
+        # keep the exact pre-duel values: the last duel can be undone without guessing what they were
+        before = {"winner": {"elo": rw.get("elo", ELO_START), "duels": rw.get("duels", 0)},
+                  "loser": {"elo": rl.get("elo", ELO_START), "duels": rl.get("duels", 0)}}
         ew, el = float(rw.get("elo", ELO_START)), float(rl.get("elo", ELO_START))
         exp_w = 1.0 / (1.0 + 10 ** ((el - ew) / 400.0))
         rw["elo"], rl["elo"] = ew + ELO_K * (1 - exp_w), el - ELO_K * (1 - exp_w)
         rw["duels"], rl["duels"] = int(rw.get("duels", 0)) + 1, int(rl.get("duels", 0)) + 1
+        data["last_duel"] = {"winner": w, "loser": l, "before": before, "at": time.time()}
         RATINGS.save()
     return {"winner": {"path": w, **_rating_of(w)}, "loser": {"path": l, **_rating_of(l)}}
+
+
+def can_undo():
+    """True when a duel has been recorded and not undone yet. Only the last duel is kept."""
+    return isinstance(RATINGS.load().get("last_duel"), dict)
+
+
+def undo_duel():
+    """Put both images back to the rank and duel count they had before the last duel. -> the restored rows.
+
+    One level only: an undone duel is gone, so the button can never walk back through a long history.
+    """
+    data = RATINGS.load()
+    with _LOCK:
+        last = data.get("last_duel")
+        if not isinstance(last, dict):
+            raise ValueError("no duel to undo")
+        for role in ("winner", "loser"):
+            rel = last.get(role)
+            before = (last.get("before") or {}).get(role) or {}
+            if not isinstance(rel, str) or rel not in data["images"]:
+                continue
+            entry = data["images"][rel]
+            entry["elo"] = float(before.get("elo", ELO_START))
+            entry["duels"] = int(before.get("duels", 0))
+        data.pop("last_duel", None)
+        RATINGS.save()
+        w, l = str(last.get("winner") or ""), str(last.get("loser") or "")
+        return {"winner": {"path": w, **_rating_of(w)}, "loser": {"path": l, **_rating_of(l)}}
 
 
 # --------------------------------------------------------------------------------------
 # stats: which model / sampler / LoRA do YOUR ratings favour?
 # --------------------------------------------------------------------------------------
-def stats(min_count=2):
-    idx = INDEX.load()["files"]
+def _rating_value(value):
+    """0 when unrated. None when the stored value is not a usable rating (hand-edited, or written by an older version)."""
+    try:
+        number = int(0 if value in (None, "") else value)
+    except (TypeError, ValueError):
+        return None
+    return number if 0 <= number <= 5 else None
+
+
+def stats(min_count=2, refresh=True, max_seconds=3.0):
+    """Which model / sampler / LoRA your ratings favour. Refreshes the index first, so a picture that was
+    saved after the last gallery call still counts. The refresh has a short time budget: on a very large
+    output folder the newest files are indexed on the next call, and the panel stays fast."""
+    idx = refresh_index(max_seconds=max_seconds) if refresh else INDEX.load()["files"]
     groups = {"model": {}, "sampler": {}, "lora": {}, "size": {}}
-    rated = 0
+    rated, dist = 0, [0] * 6
     for rel, r in RATINGS.load()["images"].items():
-        if not r.get("rating") or rel not in idx:
+        value = _rating_value(r.get("rating", 0))
+        if value is None:
+            continue                                  # an out-of-range or unreadable rating is left out, never a crash
+        dist[value] += 1
+        if not value or rel not in idx:
             continue
         rated += 1
         m = idx[rel].get("meta", {})
@@ -572,20 +682,52 @@ def stats(min_count=2):
                              ("lora", m.get("loras", [])), ("size", [m.get("size")])):
             for v in values:
                 if v:
-                    g = groups[kind].setdefault(v, [])
-                    g.append(r["rating"])
+                    groups[kind].setdefault(v, []).append(value)
     out = {k: sorted(({"name": n, "average": round(sum(v) / len(v), 2), "count": len(v)}
                       for n, v in g.items() if len(v) >= min_count), key=lambda x: (-x["average"], -x["count"]))
            for k, g in groups.items()}
-    dist = [0] * 6
-    for r in RATINGS.load()["images"].values():
-        dist[int(r.get("rating", 0))] += 1
     return {"rated": rated, "distribution": dist, **out}
 
 
 # --------------------------------------------------------------------------------------
 # thumbnails (cached on disk, regenerated if the source changed)
 # --------------------------------------------------------------------------------------
+def _thumb_name(rel, size, mtime):
+    """Cache file name for one thumbnail: source path digest, size and source mtime. -> .webp name."""
+    return f"{re.sub(r'[^A-Za-z0-9]+', '_', rel)[-80:]}_{hashlib.md5(rel.encode()).hexdigest()[:10]}_{size}_{int(mtime)}.webp"
+
+
+def prune_thumbs(index=None):
+    """Delete cached thumbnails whose source image changed or is gone. -> how many were removed.
+
+    A thumbnail is live only while an indexed image still has the mtime in its name. Only `.webp` files inside
+    `<apex>/thumbs` are ever removed, and a name that does not follow APEX's shape is left alone.
+    """
+    base, _ = _dirs()
+    root = os.path.join(base, "thumbs")
+    files = index if index is not None else INDEX.load()["files"]
+    live = {hashlib.md5(rel.encode()).hexdigest()[:10]: int(e.get("mtime", 0)) for rel, e in files.items()}
+    try:
+        names = [n for n in os.listdir(root) if n.lower().endswith(".webp")]
+    except OSError:
+        return 0
+    removed = 0
+    for name in names:
+        try:
+            prefix, _size, stamp = name[:-5].rsplit("_", 2)
+            stamp = int(stamp)
+        except ValueError:
+            continue                # not written by APEX: never touch it
+        if live.get(prefix[-10:]) == stamp:
+            continue                # the source image is unchanged: keep it
+        try:
+            os.remove(os.path.join(root, name))
+            removed += 1
+        except OSError:
+            pass
+    return removed
+
+
 def thumb_bytes(rel, size=360):
     rel = safe_rel(rel)
     if rel is None:
@@ -593,7 +735,7 @@ def thumb_bytes(rel, size=360):
     base, out_dir = _dirs()
     full = os.path.join(out_dir, rel)
     size = max(96, min(1024, int(size)))
-    key = f"{re.sub(r'[^A-Za-z0-9]+', '_', rel)[-80:]}_{hashlib.md5(rel.encode()).hexdigest()[:10]}_{size}_{int(os.stat(full).st_mtime)}.webp"
+    key = _thumb_name(rel, size, os.stat(full).st_mtime)
     cache = os.path.join(base, "thumbs", key)
     if os.path.isfile(cache):
         with open(cache, "rb") as fh:
@@ -633,8 +775,9 @@ def _register_routes():
                 return await fn(request)
             except ValueError as error:
                 return web.json_response({"error": str(error)}, status=400)
-            except Exception as error:   # never a 500 page in the UI
-                print(f"[APEX] library error in {fn.__name__}: {error}")
+            except Exception as error:   # never a 500 page in the UI, but always leave the cause in the log
+                log.exception("library error in %s (%s %s): %s: %s",
+                              fn.__name__, request.method, request.path, type(error).__name__, error)
                 return web.json_response({"error": str(error)}, status=500)
         wrapper.__name__ = fn.__name__
         return wrapper
@@ -688,7 +831,7 @@ def _register_routes():
             q=q.get("q", ""), collection=q.get("collection", ""), tag=q.get("tag", ""),
             unrated=q.get("unrated") == "1", offset=int(q.get("offset", 0) or 0),
             limit=min(500, int(q.get("limit", 120) or 120)), refresh=q.get("refresh", "1") != "0",
-            liked=q.get("liked") == "1"))
+            liked=q.get("liked") == "1", force=q.get("scan") == "1"))
         return web.json_response(result)
 
     @routes.get(P + "/thumb")
@@ -740,7 +883,7 @@ def _register_routes():
         loop = asyncio.get_running_loop()
         pair = await loop.run_in_executor(None, lambda: duel_pair(request.query.get("collection", ""),
                                                                   int(request.query.get("min_rating", 0) or 0)))
-        return web.json_response({"pair": pair})
+        return web.json_response({"pair": pair, "can_undo": can_undo()})
 
     @routes.post(P + "/duel")
     @guard
@@ -748,13 +891,30 @@ def _register_routes():
         b = await body(request)
         return web.json_response(duel_result(b.get("winner"), b.get("loser")))
 
+    @routes.post(P + "/duel/undo")
+    @guard
+    async def duel_undo(request):
+        return web.json_response(undo_duel())
+
+    @routes.get(P + "/settings")
+    @guard
+    async def settings_get_route(request):
+        return web.json_response(settings_get())
+
+    @routes.post(P + "/settings")
+    @guard
+    async def settings_post(request):
+        return web.json_response(settings_set(await body(request)))
+
     @routes.get(P + "/stats")
     @guard
     async def stats_get(request):
-        return web.json_response(stats())
+        import asyncio
+        loop = asyncio.get_running_loop()
+        return web.json_response(await loop.run_in_executor(None, stats))
 
 
 try:
     _register_routes()
 except Exception as _error:  # pragma: no cover - routes are optional, the nodes must still load
-    print(f"[APEX] library routes unavailable: {_error}")
+    log.warning("library routes unavailable: %s", _error)

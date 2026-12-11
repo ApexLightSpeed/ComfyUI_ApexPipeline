@@ -1,0 +1,2 @@
+# APEX Pipeline has no third-party Python dependencies of its own.
+# Pillow, aiohttp and torch come with ComfyUI. Keep this file: ComfyUI Manager reads it.

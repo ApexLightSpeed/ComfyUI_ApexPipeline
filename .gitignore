@@ -4,3 +4,10 @@ __pycache__/
 .venv/
 .env
 *.log
+
+# scratch and build output
+.audit/
+dist/
+
+# the source archive is an input, not part of the pack
+zz__Apex_Pipeline.zip

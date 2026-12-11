@@ -1,6 +1,9 @@
 .git/
 .github/
 dev/
+dist/
+.audit/
 __pycache__/
 *.py[cod]
 *.log
+*.zip

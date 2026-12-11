@@ -52,9 +52,20 @@ assert abs(res["winner"]["elo"] + res["loser"]["elo"] - 2000) < 0.2
 pair = lib.duel_pair(); assert pair and pair[0]["path"] != pair[1]["path"]
 
 st = lib.stats(min_count=1); assert st["rated"] == 2 and st["model"][0]["name"] == "krea2_turbo" and st["lora"][0]["name"] == "film_grain", st
+assert st["distribution"] == [1, 0, 1, 0, 0, 1], st["distribution"]   # 0 = unrated (the duel left an entry)
+# an out-of-range rating (hand-edited, or written by an older version) must never break the stats panel
+lib.RATINGS.load()["images"]["a_00001.png"]["rating"] = 6
+assert lib.stats(min_count=1)["distribution"] == [1, 0, 1, 0, 0, 0]
+lib.RATINGS.load()["images"]["a_00001.png"]["rating"] = "not a number"
+assert lib.stats(min_count=1)["distribution"] == [1, 0, 1, 0, 0, 0]
+lib.RATINGS.load()["images"]["a_00001.png"]["rating"] = 5
 
 assert lib.thumb_bytes("a_00001.png", 128)[:4] == b"RIFF"
-os.remove(os.path.join(out, "c_00001.png")); assert lib.list_images()["total"] == 2   # removed files drop out of the index
+os.remove(os.path.join(out, "c_00001.png"))
+assert lib.list_images(force=True)["total"] == 2, "Rescan (force) sees a deleted file at once"
+make("f_00001.png", "", "black")
+assert lib.list_images(force=True)["total"] == 3, "a second forced scan inside 2 s still reads the folder"
+os.remove(os.path.join(out, "f_00001.png")); assert lib.list_images(force=True)["total"] == 2
 
 p = lib.prompt_save({"title": "Window light", "text": "soft window light", "tags": ["portrait", "#light"], "folder": "Portraits"})
 assert p["id"] and "Portraits" in lib.PROMPTS.load()["folders"] and p["tags"] == ["portrait", "light"]
@@ -65,7 +76,7 @@ assert lib.prompt_delete(p["id"]) and not lib.prompt_delete(p["id"])
 
 # state survives a restart, and a corrupt file never breaks the library
 lib.PROMPTS.data = lib.RATINGS.data = lib.INDEX.data = None
-assert {i["path"]: i["rating"] for i in lib.list_images()["items"]}["a_00001.png"] == 5
+assert {i["path"]: i["rating"] for i in lib.list_images(force=True)["items"]}["a_00001.png"] == 5
 open(os.path.join(user, "default", "apex", "ratings.json"), "w").write("{ not json")
 lib.RATINGS.data = None; assert lib.list_images()["total"] == 2
 # --- LoRA rows for "Reuse settings" ---------------------------------------------------------------------------
@@ -79,13 +90,13 @@ Image.new("RGB", (64, 48), "white").save(os.path.join(out, "d_00001.png"), pngin
 rows = lib.lora_rows_from_chunk(chunk)
 assert rows == [{"file": "style\\detail.safetensors", "name": "detail", "strength": 0.8, "strength_clip": 0.5}], rows
 assert lib.lora_rows_from_chunk("not json") == [] and lib.lora_rows_from_chunk('{"loras": 3}') == []
-item = {i["path"]: i for i in lib.list_images()["items"]}["d_00001.png"]
+item = {i["path"]: i for i in lib.list_images(force=True)["items"]}["d_00001.png"]
 assert item["lora_rows"] == rows and "detail" in item["loras"], item                         # chunk wins and feeds the name list
-assert lib.list_images(q="detail")["total"] == 1                                              # searchable by LoRA name
-assert {i["path"]: i for i in lib.list_images()["items"]}["a_00001.png"]["lora_rows"][0]["strength"] == 0.6
+assert lib.list_images(q="detail", force=True)["total"] == 1                                  # searchable by LoRA name
+assert {i["path"]: i for i in lib.list_images(force=True)["items"]}["a_00001.png"]["lora_rows"][0]["strength"] == 0.6
 # an entry indexed before lora_rows existed is read again once, then kept
 idx = lib.INDEX.load()["files"]; idx["d_00001.png"].pop("v"); idx["d_00001.png"]["meta"].pop("lora_rows")
-assert lib.refresh_index()["d_00001.png"]["v"] == lib.META_VERSION and lib.refresh_index()["d_00001.png"]["meta"]["lora_rows"] == rows
+assert lib.refresh_index(force=True)["d_00001.png"]["v"] == lib.META_VERSION and lib.refresh_index(force=True)["d_00001.png"]["meta"]["lora_rows"] == rows
 
 # --- exact APEX settings from the embedded API graph (the reliable source for "Reuse settings") -----------------------
 graph = {"1": {"class_type": "ApexStudio", "inputs": {"base_model": "Krea 2 (Turbo)", "goal": "Optimal", "model_file": "krea\\k2_turbo.safetensors",
@@ -104,9 +115,9 @@ assert lib.apex_settings_from_prompt("not json") == {} and lib.apex_settings_fro
 assert lib.apex_lora_names(got["canvas"]["lora_rows"]) == ["detail"] and lib.apex_lora_names("junk") == []   # only switched-on rows, no folder/extension
 info = PngImagePlugin.PngInfo(); info.add_text("prompt", json.dumps(graph))
 Image.new("RGB", (64, 48), "white").save(os.path.join(out, "e_00001.png"), pnginfo=info)
-item = {i["path"]: i for i in lib.list_images()["items"]}["e_00001.png"]
+item = {i["path"]: i for i in lib.list_images(force=True)["items"]}["e_00001.png"]
 assert item["apex"]["studio"]["text_encoder"] == "qwen3vl.safetensors" and item["apex"]["canvas"]["width"] == 896, item
-assert "detail" in item["loras"] and lib.list_images(q="detail")["total"] >= 1
-assert {i["path"]: i for i in lib.list_images()["items"]}["a_00001.png"]["apex"] == {}                  # no embedded graph: nothing invented
+assert "detail" in item["loras"] and lib.list_images(q="detail", force=True)["total"] >= 1
+assert {i["path"]: i for i in lib.list_images(force=True)["items"]}["a_00001.png"]["apex"] == {}      # no embedded graph: nothing invented
 
 print("library: all tests passed")

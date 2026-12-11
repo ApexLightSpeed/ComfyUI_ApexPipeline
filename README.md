@@ -51,8 +51,10 @@ git clone https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline zz_apex_pipelin
 
 Then restart ComfyUI and hard-refresh the browser (Ctrl+F5).
 
+**No terminal? Use the ZIP.** Download `apex.zip`, and unzip it into `custom_nodes`. It makes a folder named `apex`. Restart ComfyUI, then press Ctrl+F5 in the browser. To update, unzip the new `apex.zip` over the old folder.
+
 > [!NOTE]
-> Keep the folder name **`zz_apex_pipeline`** exactly as written above. APEX reads Lonecatone's model lists when ComfyUI starts, so it needs to load after his packs, and the `zz_` in the name makes sure it does. If you already have the two Lonecatone packs, skip those two lines.
+> Folder name: the git route above uses **`zz_apex_pipeline`**, the ZIP makes **`apex`**. Both work. The `zz_` only makes ComfyUI load APEX after Lonecatone's packs. If the model dropdowns are empty right after the first start, rename the folder to `zz_apex_pipeline` and restart ComfyUI once. If you already have the two Lonecatone packs, skip those two git lines.
 
 <details>
 <summary><b>Already installed something called APEX or Apex Pipeline?</b></summary>
@@ -121,12 +123,12 @@ Until then, use the git commands above. If you install through Manager and your 
 
 <br>
 
-1. Drag **`APEX_Full_Workflow.json`** onto ComfyUI. You'll find it in `custom_nodes/zz_apex_pipeline/workflows/`. If you just want to generate, `APEX_Generate.json` is the small one.
+1. Drag **`APEX_Full_Workflow.json`** onto ComfyUI. You'll find it in the `workflows/` folder inside the APEX folder in `custom_nodes`. If you just want to generate, `APEX_Generate.json` is the small one.
 2. In **APEX Studio**, pick your own model, text encoder and VAE. The shipped workflows remember the Krea 2 Turbo file names from the machine they were built on, so yours may not match.
 3. The fix nodes need a **SAM 3** file. Pick it in the "SAM 3 model" box.
 4. Write a prompt in **Canvas** and press **Generate**. When you like the picture, press the padlock to lock its seed.
 
-Canvas also saves each picture to `output/APEX/drafts`, so the library shows it even if you pause before the Save card. Only the newest 20 drafts are kept: older ones are removed automatically, except any you rated, picked, tagged or put in a collection. Pictures you send through APEX Save are normal files and are never removed. Tap the heart next to Generate to keep a draft for good: liked pictures are never removed, and the library's **♥ Liked** filter lists them. Switch that off with **Save drafts to library** on Canvas. APEX Save hashes your models and LoRAs by default so Civitai can link them; the first save with a big model is slow, then it is cached (switch it off under Metadata on the Save card).
+Canvas also saves each picture to `output/APEX/drafts`, so the library shows it even if you pause before the Save card. Only the newest 20 drafts are kept: older ones are removed automatically, except any you liked, rated, picked, tagged or put in a collection. Turn that off in the library under **Library settings → Remove old drafts automatically**; no node or workflow changes. Pictures you send through APEX Save are normal files and are never removed. Tap the heart next to Generate to keep a draft for good: liked pictures are never removed, and the library's **♥ Liked** filter lists them. Switch that off with **Save drafts to library** on Canvas. APEX Save hashes your models and LoRAs by default so Civitai can link them; the first save with a big model is slow, then it is cached (switch it off under Metadata on the Save card).
 
 Your library data (ratings, prompts, collections, thumbnails) lives in `ComfyUI/user/default/apex/`. Your images are never moved or copied.
 
@@ -238,7 +240,7 @@ The model pickers list only files that are actually installed, and you can brows
 
 **Nodes show up red or "missing".** Install `ComfyUI_LC123_nodes` and `ComfyUI_LC_MaskMaker_nodes`, then restart ComfyUI. The startup log shows what loaded. Look for lines starting with `[APEX]`.
 
-**The model dropdowns are empty.** APEX has to load after Lonecatone's packs. Check the folder is named `zz_apex_pipeline`, then restart ComfyUI fully. A browser refresh isn't enough.
+**The model dropdowns are empty.** APEX has to load after Lonecatone's packs. Check the folder is named `zz_apex_pipeline` (rename `apex` if you installed the ZIP), then restart ComfyUI fully. A browser refresh isn't enough.
 
 **Two copies of APEX.** Delete the older one. See the note under Install.
 
@@ -263,15 +265,15 @@ When you report a problem, include your ComfyUI version and the whole console tr
 
 APEX is new, so here's the honest picture.
 
-I've run all seven workflows start to finish in ComfyUI on my own machine: generating, the before/after sliders, Face, Eye and Hand Fix, Inpaint, Outpaint and Upscale. That's one person's setup so far, so your results may differ.
+This release was checked without a GPU. It has not been run start to finish on every workflow on a machine with a GPU by the maintainer of this release, so treat your first run as a test: start with `APEX_Generate.json`, then add the fix cards one at a time.
 
-Also checked without a GPU:
+Checked without a GPU:
 
 - Every call APEX makes into Lonecatone's nodes was checked against their schemas (LC123 1.58.1, MaskMaker 0.29.26, Vision 1.6.46): input names, required inputs, combo values, number ranges, output slots and socket types.
 - All seven workflows were checked for links, slots, types and widget order.
-- The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) and "Reuse settings" have tests.
+- The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) and "Reuse settings" have tests. The card layout is rendered headless and checked for console errors.
 
-Less tested: the style presets (Photo, Anime, 3D) are starting points that haven't been tuned on many images, Identity Edit has had the least use, and the Nodes 2.0 interface is newer than the classic one. If something misbehaves, an [issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) with the console log helps a lot.
+Less tested: the style presets (Photo, Anime, 3D) are starting points that haven't been tuned on many images, Identity Edit has had the least use, the Nodes 2.0 interface is newer than the classic one, and no workflow has been run start to finish on a GPU for this release. If something misbehaves, an [issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) with the console log helps a lot.
 
 </details>
 

@@ -27,6 +27,19 @@ assert left() == sorted([f"APEX_draft_{i:02d}.png" for i in range(6, 25)] + ["re
 assert os.path.exists(other) and os.path.exists(note)
 # 2) under the limit: nothing happens
 assert lib.prune_drafts(keep=20) == 0 and lib.prune_drafts(keep=100) == 0
+# 2b) a file that vanishes between the listing and the sort must not break pruning
+fresh(); real_stat = os.path.getmtime
+def _gone_24(path, _real=real_stat):
+    if str(path).endswith("APEX_draft_24.png"): raise OSError("gone")
+    return _real(path)
+os.path.getmtime = _gone_24
+try:
+    assert lib.prune_drafts(keep=20) == 6, "a file with no readable time sorts last; pruning goes on"
+finally:
+    os.path.getmtime = real_stat
+assert not os.path.exists(os.path.join(D, "APEX_draft_24.png"))            # the one with no time went first
+assert os.path.exists(os.path.join(D, "APEX_draft_23.png"))                # the real newest one stays
+
 # 3) anything you did something with survives
 fresh()
 json.dump({"images": {
@@ -57,6 +70,15 @@ lib.rate("APEX/drafts/APEX_draft_00.png", liked=False)
 fresh(); lib.refresh_index()
 assert lib.rate("APEX/drafts/APEX_draft_00.png", liked=False)["liked"] is False
 assert lib.prune_drafts(keep=20) == 5 and not os.path.exists(os.path.join(D, "APEX_draft_00.png"))   # draft_01 is still rated
+
+# 7) automatic cleanup can be switched off in the library settings, and back on
+fresh()
+if os.path.exists(lib.RATINGS._path()): os.remove(lib.RATINGS._path())
+lib.RATINGS.data = None                                          # step 4 left a corrupt ratings file on purpose
+assert lib.settings_set({"prune_drafts": False})["prune_drafts"] is False
+assert lib.prune_drafts(keep=20) == 0 and len(left()) == 25, "switched off: nothing is removed"
+assert lib.settings_set({"prune_drafts": True})["prune_drafts"] is True
+assert lib.prune_drafts(keep=20) == 6, "switched on again: the old drafts go"
 
 # 5) no drafts folder: nothing to do
 os.rmdir(D) if not os.listdir(D) else [os.remove(os.path.join(D, n)) for n in os.listdir(D)] and os.rmdir(D)

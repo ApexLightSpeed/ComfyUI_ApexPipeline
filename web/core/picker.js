@@ -2,7 +2,6 @@
    classic DOM clipping), windowed rows for hundreds of entries, full keyboard support. */
 
 import { h, icon, clear } from "./dom.js";
-import { licenseChip } from "./licenses.js";
 
 const ROW_H = 34;
 const VIEW_H = 306;
@@ -18,7 +17,7 @@ export function filterItems(items, query) {
   const tokens = normText(query).split(" ").filter(Boolean);
   if (!tokens.length) return items;
   return items.filter((it) => {
-    const hay = normText(`${it.label} ${it.folder || ""} ${it.value}`);
+    const hay = normText(`${it.label} ${it.sub || ""} ${it.search || ""} ${it.folder || ""} ${it.value}`);
     return tokens.every((t) => hay.includes(t));
   });
 }
@@ -30,6 +29,9 @@ export function openPicker({
   browse = "auto", extras = [], extrasLabel = "Show built-in options",
 }) {
   if (!anchor?.isConnected || signal?.aborted) return null;
+  // A row with a second line (the real name over the file name) needs more room; heights stay fixed so the
+  // windowed list can jump to a row without measuring anything.
+  const RH = items.some((it) => it.sub) ? 62 : 34;   // 34 = the one-line row height above
   openPickers.get(anchor)?.close();
   const root = h("div", { class: "apx-portal apx-picker-pop", role: "dialog", "aria-label": title });
   const search = h("input", {
@@ -129,8 +131,8 @@ export function openPicker({
     const selectedIndex = rows.findIndex((r) => !r.header && !r.isDir && r.value === current);
     active = selectedIndex >= 0 ? selectedIndex : rows.findIndex((r) => !r.header);
     if (active < 0) active = 0;
-    spacer.style.height = rows.length * ROW_H + "px";
-    list.scrollTop = selectedIndex > 4 ? Math.max(0, (selectedIndex - 3) * ROW_H) : 0;
+    spacer.style.height = rows.length * RH + "px";
+    list.scrollTop = selectedIndex > 4 ? Math.max(0, (selectedIndex - 3) * RH) : 0;
     renderCrumbs();
     renderFoot();
     renderSlice();
@@ -146,19 +148,19 @@ export function openPicker({
   }
 
   function renderSlice() {
-    const start = Math.max(0, Math.floor(list.scrollTop / ROW_H) - 4);
-    const end = Math.min(rows.length, start + Math.ceil(VIEW_H / ROW_H) + 10);
+    const start = Math.max(0, Math.floor(list.scrollTop / RH) - 4);
+    const end = Math.min(rows.length, start + Math.ceil(VIEW_H / RH) + 10);
     clear(windowEl);
-    windowEl.style.transform = `translateY(${start * ROW_H}px)`;
+    windowEl.style.transform = `translateY(${start * RH}px)`;
     for (let i = start; i < end; i++) {
       const it = rows[i];
       if (it.header) {
-        windowEl.append(h("div", { class: "apx-picker-header", style: { height: ROW_H + "px" } }, it.header));
+        windowEl.append(h("div", { class: "apx-picker-header", style: { height: RH + "px" } }, it.header));
         continue;
       }
       if (it.isDir) {
         const dirRow = h("div", { class: "apx-picker-row apx-picker-dir" + (i === active ? " is-active" : ""), role: "option",
-          "aria-selected": i === active ? "true" : "false", style: { height: ROW_H + "px" }, dataset: { index: String(i) } },
+          "aria-selected": i === active ? "true" : "false", style: { height: RH + "px" }, dataset: { index: String(i) } },
           icon(it.up ? "up" : "folder", 13), h("span", { class: "apx-picker-label" }, it.up ? "Back" : it.label),
           it.count != null ? h("span", { class: "apx-badge" }, `${it.count}`) : null, it.up ? null : icon("caret", 11));
         dirRow.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -171,7 +173,7 @@ export function openPicker({
         class: "apx-picker-row" + (i === active ? " is-active" : "") +
           (it.value === current ? " is-current" : "") + (it.missing ? " is-missing" : ""),
         role: "option", "aria-selected": i === active ? "true" : "false",
-        style: { height: ROW_H + "px" }, dataset: { index: String(i) },
+        style: { height: RH + "px" }, dataset: { index: String(i) },
       },
         onToggleFavorite ? h("button", {
           class: "apx-picker-star" + (isFav ? " is-fav" : ""), type: "button",
@@ -185,16 +187,11 @@ export function openPicker({
           },
         }, icon("star", 12)) : null,
         it.missing ? icon("warn", 12) : null,
-        h("span", { class: "apx-picker-label" }, it.label),
+        h("span", { class: "apx-picker-label" + (it.sub ? " has-sub" : ""), title: it.sub ? `${it.label}\n${it.sub}` : it.label },
+          it.sub ? h("span", { class: "apx-picker-main" }, it.label) : null,
+          it.sub ? h("span", { class: "apx-picker-sub" }, it.sub) : it.label),
         it.folder && !(hasFolders() && !normText(search.value)) ? h("span", { class: "apx-badge", title: it.folder }, it.folder) : null,
         it.badge ? h("span", { class: "apx-badge apx-badge-family" }, it.badge) : null,
-        (() => {
-          const chip = licenseChip(it.value);
-          return chip ? h("span", {
-            class: "apx-badge apx-badge-lic" + (chip.kind === "nc" ? " is-nc" : ""),
-            title: chip.title,
-          }, chip.label) : null;
-        })(),
         it.value === current ? icon("check", 12) : null,
         rowAction ? h("button", {
           class: "apx-iconbtn apx-iconbtn-danger", type: "button", title: rowAction.title,
@@ -226,9 +223,9 @@ export function openPicker({
       if (!rows[i].header) break;
     }
     active = i;
-    const top = i * ROW_H;
+    const top = i * RH;
     if (top < list.scrollTop) list.scrollTop = top;
-    else if (top + ROW_H > list.scrollTop + VIEW_H) list.scrollTop = top + ROW_H - VIEW_H;
+    else if (top + RH > list.scrollTop + VIEW_H) list.scrollTop = top + RH - VIEW_H;
     renderSlice();
   }
 

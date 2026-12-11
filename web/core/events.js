@@ -13,7 +13,8 @@ export function eventNodeId(detail) {
 const isImageList = (v) => Array.isArray(v) && v.length && v.every((x) => x && typeof x === "object" && "filename" in x);
 
 export function installPreviewFilter(api, isApexNode) {
-  if (!api || api.__apexPreviewFilter) return;
+  // A host without dispatchEvent (a stub, or a frontend that changed) must not stop the whole UI from mounting.
+  if (!api || api.__apexPreviewFilter || typeof api.dispatchEvent !== "function") return;
   const DROP = Symbol("drop");
   const filter = (type, detail) => {
     try {

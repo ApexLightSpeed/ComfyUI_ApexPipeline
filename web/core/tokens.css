@@ -40,6 +40,12 @@
   --apx-ok: #92b69d;
   --apx-ok-veil: rgba(146, 182, 157, 0.12);
 
+  /* ---- like: the one warm rose in the palette, for "keep this picture" ---- */
+  --apx-like: #ef7a8b;
+  --apx-like-hi: #ff93a1;
+  --apx-like-line: rgba(239, 122, 139, 0.5);
+  --apx-like-veil: rgba(239, 122, 139, 0.12);
+
   /* ---- hairlines ---- */
   --apx-hair: rgba(238, 231, 216, 0.075);
   --apx-hair-strong: rgba(238, 231, 216, 0.14);

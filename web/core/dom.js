@@ -61,10 +61,14 @@ const ICON_PATHS = {
   eye: "M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 2c4 0 7.2 4.2 7.8 5-.6.8-3.8 5-7.8 5S4.8 12.8 4.2 12c.6-.8 3.8-5 7.8-5zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   save: "M4 3h13l4 4v14H4zm2 2v14h12V8l-2.5-3zM8 5h7v4H8zm4 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
   archive: "M3 4h18v4H3zm2 6h14v10H5zm4 2v2h6v-2z",
+  tag: "M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z",
   heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
   "external-link": "M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H7v10h10v-4h2v6H5z",
   workflow: "M4 4h6v6H4zm10 0h6v6h-6zM9 7h5v2H9zm5 7h6v6h-6zm-10 0h6v6H4zm3 0v-3h9v3h-2v-1H9v1z",
   "scan-search": "M4 4h5v2H6v3H4zm11 0h5v5h-2V6h-3zM4 15h2v3h3v2H4zm14 3v-3h2v5h-5v-2zM10 10a4 4 0 1 1 7.1 2.5l3.2 3.2-1.4 1.4-3.2-3.2A4 4 0 0 1 10 10zm2 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0z",
+  /* Identify: a barcode says "read this file's hash" and stays clear at 14px. */
+  barcode: "M4 3h3v18H4zm5 0h2v18H9zm4 0h3v18h-3zm5 0h2v18h-2z",
+  info: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3h2v2h-2zm0 4h2v6h-2z",
 };
 
 export function icon(name, size = 14) {
@@ -101,6 +105,7 @@ export function plate(title, { actions = [], hint = "" } = {}) {
   return { root, body, head };
 }
 
+/* wide = the control spans both columns of the card grid (prompt boxes, model pickers). */
 export function field(label, control, { wide = false, hint = "" } = {}) {
   return h("label", { class: "apx-field" + (wide ? " apx-wide" : "") },
     h("span", { class: "apx-field-label" }, label,
@@ -119,11 +124,11 @@ export function button(label, onClick, { kind = "ghost", iconName = null, title 
   }, iconName ? icon(iconName) : null, label ? h("span", {}, label) : null);
 }
 
-export function iconButton(name, onClick, { title = "", active = false, kind = "" } = {}) {
+export function iconButton(name, onClick, { title = "", active = false, kind = "", disabled = false } = {}) {
   return h("button", {
     class: `apx-iconbtn${active ? " is-active" : ""}${kind ? " apx-iconbtn-" + kind : ""}`,
     type: "button", title, "aria-label": title, "aria-pressed": active ? "true" : "false",
-    onclick: onClick,
+    disabled, onclick: onClick,
   }, icon(name));
 }
 
@@ -188,7 +193,8 @@ export function setSegmented(root, value) {
   }
 }
 
-/* Editable numeral: large tabular display, commit on Enter/blur, clamped. */
+/* Editable numeral: large tabular display, commit on Enter/blur, clamped. The caller sets a fixed width class
+   (apx-num-int / apx-num-dec / apx-num-seed), so the same setting is the same size on every card. */
 export function numeral(value, onChange, { min = 0, max = Number.MAX_SAFE_INTEGER, step = 1, decimals = 0, hero = false, stepper = false, title = "" } = {}) {
   const input = h("input", {
     class: "apx-num" + (hero ? " apx-num-hero" : ""), type: "text",
@@ -276,19 +282,27 @@ export function textArea(value, onChange, { placeholder = "", rows = 4, title = 
   return ta;
 }
 
-/* Picker trigger: boxed searchable selector with caret + optional badge. */
-export function pickerTrigger(value, onOpen, { placeholder = "Select…", badge = "", missing = false, title = "" } = {}) {
+/* Picker trigger: boxed searchable selector with caret + optional badge.
+   `sub` is a second, quieter line (the file name under a real LoRA name). */
+export function pickerTrigger(value, onOpen, { placeholder = "Select…", badge = "", missing = false, title = "", sub = "" } = {}) {
   const label = h("span", { class: "apx-picker-value" }, value || placeholder);
+  let subEl = sub ? h("span", { class: "apx-picker-sub" }, sub) : null;
+  const text = subEl ? h("span", { class: "apx-picker-stack" }, label, subEl) : label;
   const btn = h("button", {
     class: "apx-picker" + (missing ? " is-missing" : "") + (value ? "" : " is-empty"),
     type: "button", title: title || value || placeholder, onclick: onOpen,
   },
     missing ? icon("warn") : null,
-    label,
+    text,
     badge ? h("span", { class: "apx-badge" }, badge) : null,
     icon("caret"));
-  btn._apxSet = (v, { badge: b, missing: m } = {}) => {
+  btn._apxSet = (v, { badge: b, missing: m, sub: s } = {}) => {
     label.textContent = v || placeholder;
+    if (s !== undefined) {
+      if (s && !subEl) { subEl = h("span", { class: "apx-picker-sub" }, s); text.append(subEl); }
+      else if (s) subEl.textContent = s;
+      else subEl?.remove();
+    }
     btn.classList.toggle("is-empty", !v);
     btn.classList.toggle("is-missing", !!m);
     btn.title = v || placeholder;
@@ -300,25 +314,6 @@ export function pickerTrigger(value, onOpen, { placeholder = "Select…", badge 
     }
   };
   return btn;
-}
-
-export function strengthBar(value, onChange, { label = "", min = 0, max = 2, step = 0.05 } = {}) {
-  const num = h("span", { class: "apx-strength-num" }, Number(value).toFixed(2));
-  const range = h("input", {
-    class: "apx-range", type: "range", min, max, step, value,
-    "aria-label": label,
-  });
-  const paint = () => {
-    const pct = ((range.valueAsNumber - min) / (max - min)) * 100;
-    range.style.setProperty("--apx-fill", pct + "%");
-    num.textContent = range.valueAsNumber.toFixed(2);
-  };
-  range.addEventListener("input", () => { paint(); onChange(range.valueAsNumber); });
-  paint();
-  const root = h("div", { class: "apx-strength" },
-    label ? h("span", { class: "apx-strength-label" }, label) : null, range, num);
-  root._apxSet = (v) => { range.value = String(v); paint(); };
-  return root;
 }
 
 export function note(text, kind = "info") {

@@ -175,12 +175,15 @@
 
 .apx-plate-head {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
   margin-bottom: 8px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--apx-hair);
 }
+/* A narrow card moves the head buttons to a second line instead of cutting them off. */
+.apx-plate-head .apx-stage-meta { white-space: nowrap; }
 
 .apx-plate-title {
   font-size: 10px;
@@ -199,7 +202,7 @@
 }
 
 .apx-plate-hint { font-size: 10px; color: var(--apx-ink-faint); }
-.apx-plate-actions { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+.apx-plate-actions { margin-left: auto; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 .apx-plate-body { display: flex; flex-direction: column; gap: 8px; }
 
 /* Advanced controls use native disclosure semantics while retaining the Noir
@@ -219,11 +222,16 @@
 .apx-disclosure .apx-plate-head { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
 .apx-disclosure-chevron {
   flex: none;
-  color: var(--apx-gold-dim);
-  font-size: 15px;
-  line-height: 1;
+  margin-left: auto;   /* pinned to the right edge, never tucked under the title */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--apx-ink-faint);
   transition: transform var(--apx-t), color var(--apx-t);
 }
+.apx-disclosure-chevron .apx-icon { display: block; }
 .apx-disclosure > .apx-disclosure-summary:hover .apx-disclosure-chevron { color: var(--apx-gold-hi); }
 .apx-disclosure[open] > .apx-disclosure-summary { border-bottom: 1px solid var(--apx-hair); }
 .apx-disclosure[open] > .apx-disclosure-summary .apx-disclosure-chevron { transform: rotate(180deg); }
@@ -235,6 +243,9 @@
 .apx-row > .apx-num { flex: 1; width: auto; }
 .apx-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .apx-field.apx-wide { flex-basis: 100%; }
+/* Inside a grid a wide field takes the whole row instead of leaving a hole beside a tall box. */
+.apx-grid2 > .apx-field.apx-wide,
+.apx-grid3 > .apx-field.apx-wide { grid-column: 1 / -1; }
 .apx-field-label {
   font-size: 9.5px;
   font-weight: 600;
@@ -362,9 +373,12 @@
 .apx-seg {
   display: inline-flex;
   flex: none;
+  max-width: 100%;
   border: 1px solid var(--apx-hair-strong);
   border-radius: 7px;
-  overflow: hidden;
+  overflow-x: auto;            /* a narrow card scrolls the presets instead of pushing the last one off the card */
+  overflow-y: hidden;
+  scrollbar-width: none;
   background: var(--apx-well);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
@@ -426,8 +440,6 @@
 .apx-step-btn:hover { color: var(--apx-gold); background: var(--apx-plate1); }
 .apx-step-btn:active { background: var(--apx-bg1); }
 
-.apx-sample-grid { grid-template-columns: 1fr 1fr 0.75fr !important; }
-
 .apx-text, .apx-textarea {
   width: 100%;
   min-width: 0;
@@ -468,7 +480,22 @@
 .apx-picker.is-empty .apx-picker-value { color: var(--apx-ink-faint); }
 .apx-picker.is-missing { border-color: var(--apx-warn-line); color: var(--apx-warn); }
 .apx-picker-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.apx-picker > .apx-icon:last-child { color: var(--apx-ink-faint); }
+.apx-picker > .apx-icon:last-child { flex: none; color: var(--apx-ink-faint); }
+
+/* Every short dropdown draws the same chevron as the picker, in the same slot at the right. */
+.apx-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8574' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 14px 14px;
+  cursor: pointer;
+}
+.apx-select:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cda55f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
 
 .apx-badge {
   flex: none;
@@ -485,25 +512,8 @@
 }
 .apx-badge-family { color: var(--apx-gold-dim); border-color: var(--apx-gold-faint); }
 
-/* ---------- strength bars ---------- */
+/* ---------- range slider (LoRA strength) ---------- */
 
-.apx-strength { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.apx-strength-label {
-  flex: none;
-  width: 34px;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  color: var(--apx-ink-faint);
-}
-.apx-strength-num {
-  flex: none;
-  width: 38px;
-  text-align: right;
-  font-family: var(--apx-mono);
-  font-size: 11px;
-  color: var(--apx-gold);
-  font-variant-numeric: tabular-nums;
-}
 .apx-range {
   -webkit-appearance: none;
   appearance: none;
@@ -659,6 +669,10 @@
 .apx-picker-star.is-fav { color: var(--apx-gold); }
 .apx-picker-none { padding: 18px 13px; color: var(--apx-ink-faint); text-align: center; }
 .apx-picker-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
   padding: 7px 13px;
   border-top: 1px solid var(--apx-hair);
   font-size: 9.5px;
@@ -683,13 +697,11 @@
 .apx-lora-row.is-off { opacity: 0.55; }
 .apx-lora-row.is-missing { border-color: var(--apx-warn-line); }
 .apx-lora-row.is-dragging { border-color: var(--apx-gold-line); box-shadow: var(--apx-active-glow); }
-.apx-lora-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.apx-lora-top { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .apx-lora-top .apx-iconbtn { width: 22px; height: 22px; }
 .apx-lora-grip { color: var(--apx-ink-faint); cursor: grab; display: inline-flex; padding: 2px; touch-action: none; }
-.apx-lora-name { flex: 1; min-width: 0; }
-.apx-lora-name .apx-picker { padding: 4px 7px; font-size: 11px; }
-.apx-lora-bars { display: flex; gap: 12px; }
-.apx-lora-triggers { display: flex; flex-wrap: wrap; gap: 4px; }
+.apx-lora-name { flex: 1 1 80px; min-width: 80px; }
+.apx-lora-name .apx-picker { padding: 3px 7px; font-size: 11px; }
 .apx-chip {
   padding: 2px 9px;
   border-radius: 999px;
@@ -723,63 +735,6 @@
   transition: opacity var(--apx-t);
 }
 .apx-drawer.is-open { opacity: 1; pointer-events: auto; }
-.apx-drawer-head {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 12px;
-  border-bottom: 1px solid var(--apx-hair-gold);
-  background:
-    repeating-linear-gradient(135deg, rgba(238, 231, 216, 0.016) 0 2px, transparent 2px 6px),
-    linear-gradient(180deg, rgba(255, 244, 214, 0.03), transparent);
-}
-.apx-drawer-title {
-  font-family: var(--apx-display);
-  font-size: 13px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--apx-gold-hi);
-}
-.apx-drawer-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overscroll-behavior: contain;
-}
-.apx-drawer-foot {
-  padding: 10px 12px;
-  border-top: 1px solid var(--apx-hair);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  background: rgba(6, 7, 10, 0.5);
-}
-
-.apx-cat-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.apx-style-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 9px 11px;
-  background: var(--apx-well);
-  border: 1px solid var(--apx-hair);
-  border-radius: 7px;
-  cursor: pointer;
-  transition: border-color var(--apx-t), box-shadow var(--apx-t), background var(--apx-t);
-}
-.apx-style-card:hover { border-color: var(--apx-gold-line); }
-.apx-style-card.is-active {
-  border-color: var(--apx-gold);
-  box-shadow: var(--apx-active-glow);
-  background: var(--apx-gold-veil);
-}
-.apx-style-card-top { display: flex; align-items: center; gap: 6px; }
-.apx-style-name { flex: 1; min-width: 0; font-size: 12px; color: var(--apx-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.apx-style-preview { font-size: 10.5px; color: var(--apx-ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- compare ---------- */
 
@@ -795,8 +750,6 @@
   touch-action: none;
   user-select: none;
 }
-.apx-review-preview-plate { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.apx-review-preview-body { flex: 1 1 auto; min-height: 0; }
 .apx-compare-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .apx-compare-after-wrap { position: absolute; inset: 0; overflow: hidden; }
 .apx-compare-divider {
@@ -843,35 +796,8 @@
 }
 .apx-thumb:hover, .apx-thumb.is-active { border-color: var(--apx-gold-line); box-shadow: var(--apx-active-glow); }
 .apx-thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block; }
-.apx-thumb-label { font-size: 8.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--apx-ink-faint); text-align: center; }
 
 .apx-history { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; overscroll-behavior: contain; }
-.apx-history-item {
-  flex: none;
-  width: 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  cursor: pointer;
-  border: 1px solid var(--apx-hair);
-  border-radius: 6px;
-  padding: 3px;
-  background: var(--apx-well);
-  transition: border-color var(--apx-t), box-shadow var(--apx-t);
-}
-.apx-history-item:hover { border-color: var(--apx-gold-line); box-shadow: var(--apx-active-glow); }
-.apx-history-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 3px; display: block; }
-.apx-history-ph {
-  width: 100%;
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 3px;
-  background: var(--apx-plate1);
-  color: var(--apx-ink-faint);
-}
-.apx-history-seed { font-size: 8.5px; font-family: var(--apx-mono); color: var(--apx-ink-faint); text-align: center; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- refine stages ---------- */
 
@@ -895,30 +821,6 @@
 }
 .apx-stage-name { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--apx-ink); }
 .apx-stage-controls { display: flex; flex-direction: column; gap: 6px; }
-
-/* ---------- review ---------- */
-
-.apx-review-preview {
-  position: relative;
-  width: 100%;
-  background: var(--apx-well);
-  border: 1px solid var(--apx-hair);
-  border-radius: var(--apx-r-md);
-  overflow: hidden;
-}
-.apx-review-preview img { display: block; width: 100%; height: auto; }
-.apx-review-state {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.apx-review-state-paused { color: var(--apx-gold); }
-.apx-review-state-continuing { color: var(--apx-ok); }
-.apx-review-state-classic { color: var(--apx-ink-faint); }
-.apx-port-art { display: block; width: 100%; height: auto; border-radius: 6px; opacity: 0.9; }
 
 /* ---------- stats footer ---------- */
 
@@ -948,8 +850,6 @@
 
 /* ---------- compact contextual license notices ---------- */
 
-.apx-badge-lic { flex: none; color: var(--apx-gold-dim); border-color: var(--apx-gold-faint); }
-.apx-badge-lic.is-nc { color: var(--apx-warn); border-color: var(--apx-warn-line); }
 .apx-licbox { display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- image preview ---------- */
@@ -978,101 +878,6 @@
   color: var(--apx-ink-dim);
   min-width: 40px;
   text-align: center;
-}
-
-/* ---------- APEX Generation Library ---------- */
-
-.apx-library-drawer { background: linear-gradient(180deg, rgba(8, 9, 13, 0.985), rgba(5, 6, 10, 0.99)); }
-.apx-library-body { min-height: 0; overflow: hidden; }
-.apx-library-toolbar { display: flex; flex-direction: column; gap: 8px; flex: none; }
-.apx-library-search-wrap { display: flex; gap: 6px; align-items: center; }
-.apx-library-search { flex: 1; min-width: 0; }
-.apx-library-filters { display: flex; align-items: center; gap: 7px; }
-.apx-library-filter { display: inline-flex; align-items: center; gap: 5px; }
-.apx-library-rating-filter { min-width: 110px; max-width: 140px; }
-.apx-library-count { display: block; font: 9px var(--apx-mono); color: var(--apx-ink-faint); letter-spacing: 0.08em; margin-bottom: 7px; }
-.apx-library-content { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 10px; flex: 1; min-height: 0; }
-.apx-library-results { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.apx-library-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 3px;
-  align-content: start;
-}
-.apx-library-card {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px;
-  text-align: left;
-  background: var(--apx-well);
-  border: 1px solid var(--apx-hair);
-  border-radius: 7px;
-  transition: border-color var(--apx-t), background var(--apx-t), box-shadow var(--apx-t);
-}
-.apx-library-card:hover, .apx-library-card.is-selected { border-color: var(--apx-gold-line); }
-.apx-library-card.is-selected { background: var(--apx-gold-veil); box-shadow: var(--apx-active-glow); }
-.apx-library-card > img, .apx-library-thumb-fallback { flex: none; width: 58px; height: 58px; object-fit: cover; border-radius: 4px; background: var(--apx-plate1); }
-.apx-library-thumb-fallback { display: flex; align-items: center; justify-content: center; color: var(--apx-ink-faint); }
-.apx-library-card-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.apx-library-card-name { color: var(--apx-ink); font-size: 10px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.apx-library-card-meta, .apx-library-card-tags { color: var(--apx-ink-faint); font-size: 8.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.apx-library-card-status { flex: none; display: flex; align-items: center; gap: 3px; color: var(--apx-gold-dim); font: 9px var(--apx-mono); }
-.apx-library-more { align-self: center; margin: 8px 0 2px; }
-.apx-library-empty { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 14px; color: var(--apx-ink-faint); text-align: center; font-size: 10px; }
-.apx-library-empty strong { color: var(--apx-ink-dim); font-size: 11px; }
-.apx-library-detail {
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 9px;
-  background: linear-gradient(180deg, var(--apx-plate1), var(--apx-plate0));
-  border: 1px solid var(--apx-hair);
-  border-radius: var(--apx-r-md);
-}
-.apx-library-detail-empty { flex: 1; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 12px; text-align: center; color: var(--apx-ink-faint); font-size: 10px; }
-.apx-library-detail-top { display: flex; gap: 9px; min-width: 0; }
-.apx-library-detail-image { flex: 0 0 25%; min-width: 72px; width: 25%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; border-radius: 5px; background: var(--apx-well); border: 1px solid var(--apx-hair); }
-.apx-library-detail-info { display: flex; flex-direction: column; justify-content: space-between; gap: 7px; min-width: 0; flex: 1; }
-.apx-library-detail-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.apx-library-detail-title strong { font-size: 10px; color: var(--apx-ink); overflow-wrap: anywhere; }
-.apx-library-detail-sub { font-size: 8px; color: var(--apx-ink-faint); }
-.apx-library-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
-.apx-library-summary > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.apx-library-summary small, .apx-library-label { font: 8px var(--apx-mono); letter-spacing: 0.14em; color: var(--apx-gold-dim); }
-.apx-library-summary strong { font-size: 9px; font-weight: 500; color: var(--apx-ink-dim); overflow-wrap: anywhere; }
-.apx-library-detail-section { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--apx-hair); }
-.apx-library-stars { display: flex; align-items: center; gap: 3px; }
-.apx-library-star { font-size: 17px !important; line-height: 1; padding: 1px 3px !important; color: var(--apx-ink-faint) !important; }
-.apx-library-star.is-filled { color: var(--apx-gold) !important; text-shadow: 0 0 7px rgba(205, 165, 95, 0.32); }
-.apx-library-clear-rating { color: var(--apx-ink-faint) !important; font-size: 9px !important; margin-left: 5px; }
-.apx-library-tags-row { display: flex; gap: 5px; align-items: center; }
-.apx-library-tags-input { flex: 1; min-width: 0; }
-.apx-library-actions { display: flex; flex-direction: column; gap: 6px; }
-.apx-library-actions .apx-btn { justify-content: center; }
-.apx-library-inspect-btn { justify-content: center; }
-.apx-library-inspector { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--apx-well); border: 1px solid var(--apx-hair); border-radius: 6px; max-height: 230px; overflow-y: auto; }
-.apx-library-inspector-heading { color: var(--apx-gold-dim); font: 8px var(--apx-mono); letter-spacing: 0.08em; }
-.apx-library-inspector-row { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--apx-hair); padding-top: 5px; }
-.apx-library-inspector-row strong { color: var(--apx-ink-dim); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; }
-.apx-library-inspector-row span { color: var(--apx-ink); font-size: 9px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 120px; overflow: auto; }
-.apx-library-delete { align-self: flex-start; color: var(--apx-warn) !important; font-size: 9px !important; opacity: 0.85; }
-.apx-library-delete:hover { opacity: 1; text-decoration: underline; }
-.apx-copy-fallback { position: fixed; left: -10000px; top: -10000px; }
-.apx-library-open { padding: 5px 11px; font-size: 9.5px; }
-
-@media (max-width: 540px) {
-  .apx-library-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 0.8fr) minmax(230px, 1.2fr); }
-  .apx-library-card > img, .apx-library-thumb-fallback { width: 48px; height: 48px; }
 }
 
 /* ---------- Nodes 2.0 (Vue) shell cohesion ---------- */
@@ -1154,3 +959,130 @@
 .apx-timing-summary-operation { color: var(--apx-ink-dim); font-size: 10px; font-weight: 600; }
 .apx-timing-summary-duration { color: var(--apx-ink); font: 600 10px var(--apx-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .apx-timing-summary-stages { color: var(--apx-ink-faint); font: 9px/1.45 var(--apx-mono); overflow-wrap: anywhere; }
+
+/* ---------- LoRA stack: real names, reorder buttons, trigger words ---------- */
+
+/* A real Civitai name on one line, the file name under it. The full name is in the tooltip. */
+.apx-lora-name .apx-picker { align-items: center; }
+.apx-lora-name .apx-picker-value {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.2; text-align: left;
+}
+.apx-picker-stack { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.apx-lora-name .apx-picker-sub {
+  font-size: 9px; line-height: 1.15; letter-spacing: 0.02em; color: var(--apx-ink-faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.apx-lora-top .apx-iconbtn[data-move] { width: 20px; }
+.apx-lora-top .apx-iconbtn:disabled { opacity: 0.3; cursor: default; }
+
+/* Picker rows with two lines: the real name over the file name. */
+.apx-picker-label.has-sub {
+  display: flex; flex-direction: column; gap: 1px;
+  white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2;
+}
+.apx-picker-main { overflow-wrap: anywhere; }
+.apx-picker-sub { font-size: 10px; color: var(--apx-ink-faint); overflow-wrap: anywhere; }
+
+/* Trigger words for one row. */
+.apx-lora-words {
+  display: flex; flex-direction: column; gap: 7px;
+  padding-top: 7px; border-top: 1px solid var(--apx-hair);
+}
+.apx-lora-wordsrc { font-size: 10px; color: var(--apx-ink-faint); overflow-wrap: anywhere; }
+.apx-lora-wordsrc a { color: var(--apx-gold-dim); }
+.apx-wordchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.apx-wordchip { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.apx-wordchip.is-guess { border-style: dashed; opacity: 0.85; }
+.apx-lora-wordbar, .apx-lora-wordedit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.apx-lora-wordedit .apx-text { flex: 1; min-width: 140px; font-size: 11px; }
+
+/* ---------- compact LoRA rows, a capped stack, and sections you can fold ---------- */
+/* One 34px line per LoRA: switch, name, an always-visible strength slider and its number. The caret opens order,
+   file name and base model. Nothing is hidden behind a hover, so it works with a mouse, a keyboard and a finger. */
+.apx-lora-row { padding: 3px 6px; gap: 5px; }
+.apx-lora-row.is-open { padding: 7px; gap: 6px; }
+.apx-lora-top { height: 34px; gap: 3px; }
+.apx-lora-strength { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
+/* The slider gives up width first on a narrow card; the number keeps its 52px. */
+.apx-lora-range { width: 96px; flex: 1 1 56px; min-width: 56px; max-width: 96px; }
+.apx-lora-str {
+  width: 58px; flex: none; text-align: right;   /* holds -100.00 */
+  padding: 3px 5px; font-size: 11px; font-variant-numeric: tabular-nums;
+}
+/* A strength outside -2..2 pins the slider at its end and shows that it is pinned. */
+.apx-lora-range.is-pinned::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, var(--apx-gold-dim) var(--apx-fill, 100%), var(--apx-hair-strong) var(--apx-fill, 100%));
+}
+.apx-lora-more .apx-icon { transition: transform var(--apx-t); }
+.apx-lora-more.is-active .apx-icon { transform: rotate(180deg); }
+.apx-lora-detail {
+  display: flex; flex-direction: column; gap: 6px;
+  padding-top: 5px; border-top: 1px solid var(--apx-hair);
+}
+.apx-lora-tools { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.apx-lora-tools .apx-iconbtn { width: 20px; height: 20px; }
+.apx-lora-file {
+  flex: 1; min-width: 0; font-size: 9.5px; color: var(--apx-ink-faint);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.apx-lora-file.is-empty { font-style: italic; }
+.apx-lora-base {
+  font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--apx-gold-dim); flex: none;
+}
+/* About eight compact rows; after that the list scrolls and the card stops growing. */
+.apx-lora-scroll {
+  max-height: 300px; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--apx-hair) transparent;
+}
+.apx-lora-scroll::-webkit-scrollbar { width: 8px; }
+.apx-lora-scroll::-webkit-scrollbar-track { background: transparent; }
+.apx-lora-scroll::-webkit-scrollbar-thumb { background: var(--apx-hair); border-radius: 4px; }
+.apx-disclosure-summary { cursor: pointer; user-select: none; }
+
+/* ---------- fixed-width numbers, one grid for every card ---------- */
+/* The same setting is the same size on every card. The arrows make small changes quick. */
+.apx-num-int { width: 64px; flex: none; }
+.apx-num-dec { width: 76px; flex: none; }
+.apx-num-seed { width: 132px; flex: none; }
+.apx-stepper.apx-num-int { width: 112px; }
+.apx-stepper.apx-num-dec { width: 124px; }
+.apx-stepper.apx-num-int .apx-num,
+.apx-stepper.apx-num-dec .apx-num { flex: 1; min-width: 0; }
+
+/* Aspect-ratio chips scroll inside their own row; the swap button stays pinned at the end. */
+.apx-ratio-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.apx-ratio-row .apx-ratio-chips {
+  /* Wrap instead of scrolling: no chip is ever hidden, and the scrollbar that looked like
+     two extra chips at the end of the row is gone. On a wide card they still fit one line. */
+  flex: 1; min-width: 0; flex-wrap: wrap; overflow: visible;
+  scrollbar-width: none; padding-bottom: 0;
+}
+.apx-ratio-row .apx-ratio-chips .apx-chip2 { flex: none; }
+
+/* Dice and lock for the seed: one faint group where the ratio row had spare space. */
+.apx-seedtools {
+  flex: none; display: flex; align-items: center; gap: 2px;
+  padding: 1px 2px; border: 1px solid var(--apx-hair); border-radius: 6px;
+}
+.apx-seedtools .apx-iconbtn { width: 22px; height: 22px; }
+
+/* Width, Height and Seed share one row; on a narrow card the seed wraps under them. */
+.apx-frame-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.apx-frame-row > .apx-field { flex: 1 1 118px; min-width: 0; }
+.apx-frame-row > .apx-field:last-child { flex: 0 1 auto; }
+.apx-frame-row .apx-stepper { width: 100%; }
+
+/* Save drafts: the switch sits on its own short line, the explanation lives in the info dot. */
+.apx-draftrow { gap: 8px; }
+.apx-draftrow .apx-field-label { flex: none; letter-spacing: 0.16em; }
+.apx-hintdot { display: inline-flex; align-items: center; color: var(--apx-ink-faint); cursor: help; }
+.apx-hintdot:hover { color: var(--apx-gold-dim); }
+
+/* Stage and edit cards: the seed and the pause switch share one row. */
+.apx-flowrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.apx-flowrow > .apx-flowseed { flex: none; }
+.apx-flowrow > .apx-seedrow { flex: 1 1 210px; min-width: 0; flex-wrap: wrap; row-gap: 1px; }
+/* The pause state gets a full line under the switch instead of a four-line column beside it. */
+.apx-flowrow > .apx-seedrow > .apx-modehint { flex: 1 1 100%; min-width: 0; }

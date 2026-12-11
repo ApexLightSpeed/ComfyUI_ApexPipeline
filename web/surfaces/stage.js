@@ -1,0 +1,43 @@
+/* Stage and edit cards: before/after slider, run-to-here, re-roll, seed and pause. */
+import { h, plate, button, iconButton } from "../core/dom.js";
+import { setW } from "../core/binding.js";
+import { createCompare } from "../core/compare.js";
+import { seedControl, pauseToggle, addSections, remembered, remember, firstImage, abs, freezeCanvas, queueTo } from "./controls.js";
+
+/* ------------------------------------------------------------------ stage / edit cards */
+export function buildStage(ctrl, spec) {
+  const refreshers = [];
+  const cmp = createCompare({ onResize: () => ctrl.contentChanged(), signal: ctrl.signal });
+  const meta = h("span", { class: "apx-stage-meta" }, "waiting for a run");
+  const orient = iconButton("swap", () => { cmp.setOrientation(cmp.orientation === "horizontal" ? "vertical" : "horizontal"); }, { title: "Switch slider direction" });
+  const run = button("Run to here", () => { freezeCanvas(); queueTo(ctrl); }, { kind: "primary", iconName: "play", title: "Run every step up to this one. Unchanged earlier steps are cached, so only what changed runs." });
+  const reroll = button("Re-roll this stage", () => {
+    if (spec.seed) { setW(ctrl.node, spec.seed, Math.floor(Math.random() * 4294967295)); refreshers.forEach((r) => r()); }
+    freezeCanvas(); queueTo(ctrl);
+  }, { kind: "ghost", iconName: "dice", title: "New seed for this step only, then run up to here. Earlier steps stay as they are; later steps are not touched." });
+  const box = plate("Before / after");
+  box.body.append(h("div", { class: "apx-stagebox" }, cmp.root, h("div", { class: "apx-stage-actions" }, run, spec.seed ? reroll : null, orient, meta)));
+  ctrl.body.append(box.root);
+  // Seed and Pause share one plate and one row: same controls, one section less height.
+  const flow = plate(spec.seed ? "Seed & flow" : "Flow", { hint: spec.seed ? "this stage's own seed" : "" });
+  flow.body.append(h("div", { class: "apx-flowrow" },
+    spec.seed ? h("div", { class: "apx-flowseed" }, seedControl(ctrl, spec.seed, refreshers)) : null,
+    pauseToggle(ctrl, refreshers)));
+  ctrl.body.append(flow.root);
+  addSections(ctrl, spec, refreshers);
+
+  const showLast = () => {
+    const last = remembered(ctrl);
+    if (last.a && last.b) cmp.setImages(abs(last.a), abs(last.b));
+  };
+  ctrl.onExecuted = (msg) => {
+    const a = firstImage(msg, "a_images"), b = firstImage(msg, "b_images");
+    if (a && b) {
+      remember(ctrl, { a, b });
+      cmp.setImages(abs(a), abs(b));
+      meta.textContent = new Date().toLocaleTimeString();
+    }
+  };
+  showLast();
+  ctrl.onRefresh(() => refreshers.forEach((r) => r()));
+}
