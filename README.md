@@ -108,13 +108,13 @@ Restart ComfyUI and hard-refresh. Keep `ComfyUI_LC123_nodes` up to date too. APE
 
 <br>
 
-APEX is being submitted to the ComfyUI Registry as `apex-pipeline`. Once it's approved you'll be able to install it from ComfyUI Manager or with:
+The ComfyUI Registry listing is `apex-pipeline`. Install it from ComfyUI Manager or with:
 
 ```bash
 comfy node install apex-pipeline
 ```
 
-Until then, use the git commands above. If you install through Manager and your model dropdowns come up empty, restart ComfyUI once more. If they stay empty, use the git install instead and [open an issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) so I can fix the load order.
+If Manager does not show the current version yet, use the git commands above or the ZIP. If you install through Manager and your model dropdowns come up empty, restart ComfyUI once more. If they stay empty, use the git install instead and [open an issue](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/issues) so I can fix the load order.
 
 </details>
 

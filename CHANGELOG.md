@@ -1,10 +1,22 @@
 # Changelog
 
+## 3.2.4
+
+A stability and packaging release. No node input changed, so saved workflows keep working.
+
+- **Library JSON writes are safer.** Each write goes through its own unique temp file: a failed write leaves the old file untouched and no temp file behind, and two writers can never share one temp file.
+- **The offline checks run on Windows as well as Linux.** The JavaScript name check loads its parser through a `file://` URL, so a path like `C:\...` works. A missing Python or Node package now stops the run with one clear line instead of a long error.
+- **The JavaScript name check is fixed in CI.** It looks for `acorn` in the repository's own `node_modules`, and it fails (never skips) when the parser is missing. `ACORN` and `ACORN_WALK` still override the location.
+- **The offline suite no longer writes into the repo.** Two tests used a fake `folder_paths` that left a `MagicMock/...` folder next to the code. They now use a real temp folder, and `dev/test_no_repo_writes.py` fails if any test leaves a file behind.
+- **More automated checks:** the Library's JSON store (`dev/test_library_store.py`), its path containment (`dev/test_library_paths.py`), the release metadata (`dev/test_metadata.py`), and a scan of the whole release ZIP for the flagged text (`dev/test_no_bind.py`).
+- Removed two unused imports (`compare_node` in `output.py`, `VISION_MODEL` in `vision.py`) and the unused `VISION_MODEL` type in `common.py`.
+- The registry description now matches the GitHub one.
+
 ## 3.2.3
 
 A fix release. No node input changed, so saved workflows keep working.
 
-- **Registry security flag cleared.** The scan flagged the text `.bind(` in the browser code. It is gone.
+- **Registry security scan.** The scan flagged a bound-method call pattern in the browser code. The browser code no longer contains it. Whether a given version is cleared is shown on that version's Registry page.
 - **Before/after slider is back** after every fix, edit and upscale stage, including when you re-roll or run to one stage. The compare node now sits in the stage's own output path, and its images are sent straight to the card.
 - **Canvas → Save works** when no Checkpoint follows the Canvas: Generate runs the whole workflow. A new **Save** button keeps the current picture.
 - **Older LC123 versions** without `hash_resources` or metadata on LC Save Image still save. A draft that cannot be saved never fails a Canvas run.
