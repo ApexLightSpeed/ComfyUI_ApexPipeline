@@ -1,10 +1,23 @@
 // Finds names that are used but never declared or imported (a typo or a missing import passes `node --check` and then crashes in the browser).
 // Usage: node dev/check_js_names.mjs web/*.js web/core/*.js
-// Needs acorn + acorn-walk (set ACORN / ACORN_WALK to their .mjs paths if they are not in /opt/npm-tools).
+// Needs acorn + acorn-walk. They are found in <repo>/node_modules (npm install --no-save acorn acorn-walk); set ACORN /
+// ACORN_WALK to the two .mjs files to use another copy. If they are missing this exits with an error: it never skips.
 import fs from "fs";
 import path from "path";
-const acorn = await import(process.env.ACORN || "/opt/npm-tools/node_modules/acorn/dist/acorn.mjs");
-const walk = await import(process.env.ACORN_WALK || "/opt/npm-tools/node_modules/acorn-walk/dist/walk.mjs");
+import { pathToFileURL, fileURLToPath } from "url";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+async function load(label, envName, relative) {
+  const file = process.env[envName] ? path.resolve(process.env[envName]) : path.join(repoRoot, "node_modules", ...relative);
+  if (!fs.existsSync(file)) {
+    console.error(`check_js_names: cannot find ${label} at ${file}\n` +
+      `Run: npm install --no-save acorn acorn-walk   (or set ${envName} to the file)`);
+    process.exit(2);
+  }
+  return import(pathToFileURL(file).href);   // a URL, so a Windows path like C:\\... works too
+}
+const acorn = await load("acorn", "ACORN", ["acorn", "dist", "acorn.mjs"]);
+const walk = await load("acorn-walk", "ACORN_WALK", ["acorn-walk", "dist", "walk.mjs"]);
 
 const GLOBALS = new Set(["window","document","console","Math","JSON","Object","Array","String","Number","Boolean","Promise","Map","Set","WeakMap","WeakSet","Symbol","Date","Error","TypeError","RegExp","URL","Blob","Image","FileReader","FormData","AbortController","ResizeObserver","MutationObserver","IntersectionObserver","requestAnimationFrame","cancelAnimationFrame","setTimeout","clearTimeout","setInterval","clearInterval","navigator","location","localStorage","sessionStorage","fetch","Infinity","NaN","undefined","parseInt","parseFloat","isNaN","isFinite","encodeURIComponent","decodeURIComponent","CustomEvent","Event","KeyboardEvent","getComputedStyle","performance","queueMicrotask","globalThis","structuredClone","DOMParser","Uint8Array","ArrayBuffer","TextDecoder","TextEncoder","atob","btoa","CSS","HTMLElement","Node","arguments","self","alert","confirm","prompt","Intl","Proxy","Reflect","BigInt","createImageBitmap","OffscreenCanvas","DOMRect","PointerEvent","MouseEvent","File","Response","Request","Headers","XMLHttpRequest","EventTarget","WebSocket","matchMedia","screen","history","crypto","DataTransfer","ClipboardItem","Worker","URLSearchParams","Element","WheelEvent"]);
 const files = process.argv.slice(2);

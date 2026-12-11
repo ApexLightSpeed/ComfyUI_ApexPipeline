@@ -11,3 +11,6 @@ dist/
 
 # the source archive is an input, not part of the pack
 zz__Apex_Pipeline.zip
+
+# npm packages used by the offline checks (dev/check_js_names.mjs)
+node_modules/
