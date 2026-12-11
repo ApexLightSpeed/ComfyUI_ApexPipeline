@@ -46,7 +46,7 @@ export function installContinuity({ app, api, isHolding, anyHolding }) {
 
   /* the request itself: record the seed that was really sent, or swap in the kept one */
   if (typeof api.queuePrompt === "function" && !api.__apexContinuity) {
-    const original = api.queuePrompt.bind(api);
+    const original = api.queuePrompt;
     api.queuePrompt = (...args) => {
       try {
         const output = args.find((a) => a && typeof a === "object" && a.output)?.output;
@@ -62,7 +62,7 @@ export function installContinuity({ app, api, isHolding, anyHolding }) {
           }
         }
       } catch (error) { console.warn("[Apex] picture continuity skipped", error); }
-      return original(...args);
+      return original.call(api, ...args);
     };
     api.__apexContinuity = true;
   }

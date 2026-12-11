@@ -35,16 +35,16 @@ export function installPreviewFilter(api, isApexNode) {
     } catch { /* never block a host event */ }
     return detail;
   };
-  const original = api.dispatchEvent.bind(api);
+  const original = api.dispatchEvent;
   api.dispatchEvent = (event) => {
     const result = filter(event?.type, event?.detail);
-    return result === DROP ? false : original(event);
+    return result === DROP ? false : original.call(api, event);
   };
   if (typeof api.dispatchCustomEvent === "function") {
-    const originalCustom = api.dispatchCustomEvent.bind(api);
+    const originalCustom = api.dispatchCustomEvent;
     api.dispatchCustomEvent = (type, detail) => {
       const result = filter(type, detail);
-      return result === DROP ? false : originalCustom(type, detail);
+      return result === DROP ? false : originalCustom.call(api, type, detail);
     };
   }
   api.__apexPreviewFilter = true;

@@ -56,12 +56,12 @@ app.registerExtension({
 
   async setup() {
     const continuity = installContinuity({ app, api, isHolding: canvasHolding, anyHolding });
-    const originalQueue = app.queuePrompt?.bind(app);
+    const originalQueue = app.queuePrompt;
     if (typeof originalQueue === "function") {
       app.queuePrompt = (...args) => {
         eachApex((ctrl) => ctrl.flushInputs());
         continuity.beforeQueue();
-        const queued = originalQueue(...args);
+        const queued = originalQueue.call(app, ...args);
         // Seeds with no host "control after generate" widget: re-roll unlocked Canvas seeds once the prompt has been captured.
         const afterRun = () => {   // runs whether the queue call succeeded or failed; swallows nothing the caller sees
           continuity.afterQueue();
