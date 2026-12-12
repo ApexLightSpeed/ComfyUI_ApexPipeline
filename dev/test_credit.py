@@ -2,6 +2,7 @@
 pasted AIR, and the PNG checker. No ComfyUI and no network needed."""
 import atexit
 import importlib
+from contextlib import ExitStack
 import json
 import re
 import shutil
@@ -166,5 +167,95 @@ assert check_png_credit.main([str(jpeg)]) == 1
 for path, word in ((nothing, "no workflow chunk"), (old, "missing"), (broken, "not valid JSON"), (jpeg, "not a PNG")):
     ok, message = check_png_credit.report(path, want)
     assert not ok and word.lower() in message.lower(), (path.name, message)
+
+# 7. the metadata node carries the workflow AIR in civitai_air, which is the chunk Civitai links
+class FakeMetaGraph:
+    def __init__(self): self.calls = []
+    def node(self, cls, **kw):
+        self.calls.append((cls, kw)); return types.SimpleNamespace(out=lambda i: (cls, i))
+
+
+def fake_metadata_node(names):
+    class Node:
+        @classmethod
+        def INPUT_TYPES(cls): return {"optional": {n: ("STRING", {}) for n in names}}
+    return Node
+
+
+def patched(names):
+    """An LC Save Metadata that declares exactly `names`, and nothing else."""
+    node = fake_metadata_node(names)
+    def lookup(node_id, name):
+        spec = node.INPUT_TYPES()["optional"].get(name)
+        return ("optional", spec) if spec else None
+    stack = ExitStack()
+    stack.enter_context(mock.patch.object(out, "upstream_class", return_value=node))
+    stack.enter_context(mock.patch.object(out, "input_definition", side_effect=lookup))
+    stack.enter_context(mock.patch.object(out, "string_inputs", return_value=list(names)))
+    return stack
+
+
+g = FakeMetaGraph()
+with patched(["pipe", "positive", "civitai_air", "extra_params"]):
+    out.stamped_metadata(g, "PIPE")
+cls_name, kw = g.calls[0]
+assert cls_name == "LCSaveImageMetadata", g.calls
+assert kw["pipe"] == "PIPE" and kw["civitai_air"] == ", ".join(want), kw
+assert kw["extra_params"] == "Made with APEX Workflow", kw
+
+# 7b. an older LC without civitai_air: no air, no raise, the stamp still goes in
+g = FakeMetaGraph()
+with patched(["pipe", "positive", "extra_params"]):
+    out.stamped_metadata(g, "PIPE")
+kw = g.calls[0][1]
+assert "civitai_air" not in kw and kw["extra_params"] == "Made with APEX Workflow", kw
+
+# 7c. a broken credit.json: no air, no raise, the stamp still goes in
+g = FakeMetaGraph()
+with mock.patch.object(Path, "read_text", side_effect=OSError("gone")):
+    assert out.metadata_air() == ""
+    with patched(["pipe", "extra_params"]):
+        out.stamped_metadata(g, "PIPE")
+assert "civitai_air" not in g.calls[0][1], g.calls
+
+# 8. both save routes attach that metadata, and the draft asks for the workflow
+import ast
+
+
+def imported_module(name):
+    return ast.parse((ROOT / name).read_text(encoding="utf-8"))
+
+
+def method(name, cls=None):
+    body = imported_module("output.py").body
+    if cls:
+        body = next(n for n in body if isinstance(n, ast.ClassDef) and n.name == cls).body
+    return next(n for n in body if isinstance(n, ast.FunctionDef) and n.name == name)
+
+
+def calls_of(node):
+    return [n for n in ast.walk(node) if isinstance(n, ast.Call)]
+
+
+def has_call(calls, name, keyword=None, value=None):
+    for call in calls:
+        if not isinstance(call.func, ast.Name) or call.func.id != name:
+            continue
+        if keyword is None:
+            return True
+        for kw in call.keywords:
+            if kw.arg == keyword and (value is None or (isinstance(kw.value, ast.Constant) and kw.value.value == value)):
+                return True
+    return False
+
+draft_calls = calls_of(method("add_draft_save"))
+assert has_call(draft_calls, "_save_args", "embed_workflow", True), "a draft must ask for the workflow chunk"
+assert has_call(draft_calls, "stamped_metadata"), "a draft must attach the Civitai metadata node"
+save_calls = calls_of(method("execute", "ApexSave"))
+assert has_call(save_calls, "_save_args", "embed_workflow"), "APEX Save must pass embed_workflow"
+assert has_call(save_calls, "stamped_metadata"), "APEX Save must attach the Civitai metadata node"
+canvas_calls = calls_of(imported_module("canvas.py"))
+assert has_call(canvas_calls, "add_draft_save") and has_call(canvas_calls, "stamp_workflow_credit"), \
+    "canvas.py must save the draft and stamp the credit"
 
 print("credit: credit.json, workflows, the apply command and the PNG check all work")

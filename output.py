@@ -40,6 +40,12 @@ def credit_airs():
         return []
 
 
+def metadata_air():
+    """The credit AIR(s) as one comma-separated string: what LC Save Metadata's `civitai_air` input takes.
+    Empty when credit.json is missing or broken."""
+    return ", ".join(credit_airs())
+
+
 def stamp_workflow_credit(extra_pnginfo):
     """Put the credit AIR(s) into the workflow that gets embedded in the PNG (workflow.extra.airs), keeping any others.
     Civitai reads that list to credit the workflow. Best-effort: a save must never fail because of it."""
@@ -70,6 +76,11 @@ def stamped_metadata(g, pipe):
         if re.search(r"(extra|note|comment|software|custom|tag)", name, re.I):
             meta_args[name] = APEX_STAMP
             break
+    # The workflow AIR has to reach the Civitai resources block: that is the chunk Civitai reads to link a workflow.
+    # workflow.extra.airs alone is not enough. Older LC123 without this input still saves.
+    air = metadata_air()
+    if air and input_definition("LCSaveImageMetadata", "civitai_air") is not None:
+        meta_args["civitai_air"] = air
     return g.node("LCSaveImageMetadata", **meta_args).out(0)
 
 
