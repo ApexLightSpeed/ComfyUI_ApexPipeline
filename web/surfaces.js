@@ -19,11 +19,12 @@ const AP_MAIN = ["lora", "lora_strength", "steps", "sampler_name", "scheduler"];
 const AP_ADV = ["crop_to_mask", "padding", "inpaint_resolution", "boundary_px", "vlm_reference", "composite"];
 const L_FIX = { target: "What to find", area_prompt: "Area prompt (optional)", sam3_model: "SAM 3 model", threshold: "Threshold", denoise: "Denoise",
   blend: "Blend", feather: "Feather", grow: "Mask growth", padding: "Context padding", inpaint_resolution: "Redraw size", cfg: "Guidance",
-  steps: "Steps (0 = from Canvas)", tone_match: "Tone match" };
+  steps: "Steps (0 = from Canvas)", tone_match: "Tone match", detector: "Detector" };
 const FIX_SECTIONS = [
   // The two short fields share the first row; the area prompt and the SAM 3 file take a full row each,
-  // so no cell is left empty beside a tall box.
-  ["Target", "found by name", ["target", "threshold", "area_prompt", "sam3_model"], { span: ["area_prompt", "sam3_model"] }],
+  // so no cell is left empty beside a tall box. The detector sits with the target it replaces; a wired mask
+  // is a socket on the node, and it overrides this.
+  ["Target", "by word, or a person mask; a wired mask overrides both", ["target", "threshold", "detector", "area_prompt", "sam3_model"], { span: ["area_prompt", "sam3_model"] }],
   // Five numbers: three columns keep the section to two short rows.
   ["Redraw", "low = subtle, high = bigger change", ["denoise", "blend", "feather", "grow", "padding"], { columns: 3 }],
   ["Advanced", "", ["inpaint_resolution", "cfg", "steps", "tone_match"], { collapsed: true }],

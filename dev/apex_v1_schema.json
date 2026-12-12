@@ -878,6 +878,24 @@
       "default": "natural look",
       "multiline": true
      }
+    ],
+    "mask": [
+     "MASK",
+     {
+      "tooltip": "Optional. White = redraw here. A wired mask wins over the detector, so fill it when SAM 3 misses a face. This path needs an AnyPaint LoRA."
+     }
+    ],
+    "detector": [
+     "COMBO",
+     {
+      "default": "SAM 3 \u00b7 words (today)",
+      "multiselect": false,
+      "options": [
+       "SAM 3 \u00b7 words (today)",
+       "Person mask \u00b7 face"
+      ],
+      "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
+     }
     ]
    }
   },
@@ -1033,6 +1051,24 @@
       "tooltip": "Optional short prompt for the redrawn area. Lonecatone: do NOT write 'detailed skin, pores' - it creates craters.",
       "default": "",
       "multiline": true
+     }
+    ],
+    "mask": [
+     "MASK",
+     {
+      "tooltip": "Optional. White = redraw here. A wired mask wins over the detector, so fill it when SAM 3 misses a face. This path needs an AnyPaint LoRA."
+     }
+    ],
+    "detector": [
+     "COMBO",
+     {
+      "default": "SAM 3 \u00b7 words (today)",
+      "multiselect": false,
+      "options": [
+       "SAM 3 \u00b7 words (today)",
+       "Person mask \u00b7 face"
+      ],
+      "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
      }
     ]
    }
@@ -1190,6 +1226,24 @@
       "default": "",
       "multiline": true
      }
+    ],
+    "mask": [
+     "MASK",
+     {
+      "tooltip": "Optional. White = redraw here. A wired mask wins over the detector, so fill it when SAM 3 misses a face. This path needs an AnyPaint LoRA."
+     }
+    ],
+    "detector": [
+     "COMBO",
+     {
+      "default": "SAM 3 \u00b7 words (today)",
+      "multiselect": false,
+      "options": [
+       "SAM 3 \u00b7 words (today)",
+       "Person mask \u00b7 face"
+      ],
+      "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
+     }
     ]
    }
   },
@@ -1345,6 +1399,24 @@
       "tooltip": "Optional short prompt for the redrawn area. Lonecatone: do NOT write 'detailed skin, pores' - it creates craters.",
       "default": "",
       "multiline": true
+     }
+    ],
+    "mask": [
+     "MASK",
+     {
+      "tooltip": "Optional. White = redraw here. A wired mask wins over the detector, so fill it when SAM 3 misses a face. This path needs an AnyPaint LoRA."
+     }
+    ],
+    "detector": [
+     "COMBO",
+     {
+      "default": "SAM 3 \u00b7 words (today)",
+      "multiselect": false,
+      "options": [
+       "SAM 3 \u00b7 words (today)",
+       "Person mask \u00b7 face"
+      ],
+      "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
      }
     ]
    }

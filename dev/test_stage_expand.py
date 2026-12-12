@@ -4,6 +4,7 @@ No ComfyUI, no torch, no GPU: a small fake of `comfy_api.latest.io` records each
 GraphBuilder records the graph a node expands into. A changed argument name, a moved output slot or an
 inserted input fails here instead of in a real run.
 """
+import contextlib
 import importlib
 import json
 import sys
@@ -54,6 +55,29 @@ class NodeOutput:
 
 class ComfyNode:
     pass
+
+
+PERSON_MASK_REQUIRED = {
+    "image": ("IMAGE",), "engine": (["segformer", "mediapipe"], {"default": "segformer"}),
+    "segformer_model": ([], {}), "face": ("BOOLEAN", {"default": True}), "hair": ("BOOLEAN", {"default": False}),
+    "body": ("BOOLEAN", {"default": False}), "clothes": ("BOOLEAN", {"default": False}),
+    "accessories": ("BOOLEAN", {"default": False}), "background": ("BOOLEAN", {"default": False}),
+    "confidence": ("FLOAT", {"default": 0.4}), "refine": (["vitmatte", "guided_filter", "none"], {"default": "vitmatte"}),
+    "vitmatte_model": ([], {}), "edge_erode": ("FLOAT", {"default": 10.0}),
+    "edge_dilate": ("FLOAT", {"default": 10.0}), "black_point": ("FLOAT", {"default": 0.01}),
+    "white_point": ("FLOAT", {"default": 0.99}), "max_megapixels": ("FLOAT", {"default": 2.0}),
+    "remove_features": ("BOOLEAN", {"default": False}),
+}
+
+
+def person_mask_cls(downloads: bool):
+    """LCPersonMask with either only download entries (cannot run offline) or local model files."""
+    seg = ["⬇ Download: segformer_b2_clothes"] if downloads else ["segformer_b2_clothes (local)"]
+    vit = ["⬇ Download: vitmatte"] if downloads else ["vitmatte (local)"]
+    required = {k: v for k, v in PERSON_MASK_REQUIRED.items()}
+    required["segformer_model"] = (seg, {})
+    required["vitmatte_model"] = (vit, {})
+    return type("LCPersonMask", (), {"INPUT_TYPES": classmethod(lambda cls: {"required": required})})
 
 
 def _install_fakes():
@@ -132,6 +156,17 @@ def _install_fakes():
                                   "latent_image": ("LATENT",), "seed": ("INT",), "steps": ("INT",), "cfg": ("FLOAT",),
                                   "sampler_name": (["euler"], {}), "scheduler": (["simple"], {}),
                                   "denoise": ("FLOAT",)}}, ("LATENT",)),
+        "LCKrea2AnyPaint": ({"required": {
+            "model": ("MODEL",), "clip": ("CLIP",), "vae": ("VAE",), "image": ("IMAGE",), "mask": ("MASK",),
+            "prompt": ("STRING",), "lora": (["Other/style_lora.safetensors",
+                                             "Krea 2/Utilities/krea2_anypaint_rank32.safetensors"], {}),
+            "lora_strength": ("FLOAT", {"default": 1.0}), "seed": ("INT", {"default": 0}),
+            "steps": ("INT", {"default": 8}), "sampler_name": (["euler"], {"default": "euler"}),
+            "scheduler": (["simple"], {"default": "simple"}), "crop_to_mask": ("BOOLEAN", {"default": True}),
+            "padding": ("INT", {"default": 128}), "inpaint_resolution": ("INT", {"default": 1024}),
+            "boundary_px": ("INT", {"default": 32}), "vlm_reference": ("BOOLEAN", {"default": True}),
+            "composite": (["keep original", "raw"], {"default": "keep original"})}},
+            ("IMAGE", "MASK")),
     }
 
     def fake_upstream(required, optional=None):
@@ -146,10 +181,16 @@ def _install_fakes():
         nodes.NODE_CLASS_MAPPINGS[name] = cls
     sys.modules["nodes"] = nodes
 
+    # LCPersonMask: "⬇ Download" entries mean the model is fetched on first run, so it cannot run offline
+    nodes.NODE_CLASS_MAPPINGS["LCPersonMask"] = person_mask_cls(downloads=False)
+    nodes.NODE_CLASS_MAPPINGS["LCPersonMask"].RETURN_NAMES = ("cutout", "mask", "raw_mask")
+
     fp = types.ModuleType("folder_paths")
     # a real models/upscale_models folder holds this placeholder file next to the models
     fp.get_filename_list = lambda category: (["put_esrgan_and_other_upscale_models_here", "RealESRGAN_x4plus.pth",
-                                             "RealESRGAN_x4plus_anime_6B.pth"] if category == "upscale_models" else [])
+                                             "RealESRGAN_x4plus_anime_6B.pth"] if category == "upscale_models" else
+                                            ["Other/style_lora.safetensors",
+                                             "Krea 2/Utilities/krea2_anypaint_rank32.safetensors"] if category == "loras" else [])
     sys.modules["folder_paths"] = fp
 
     comfy = types.ModuleType("comfy")
@@ -178,12 +219,39 @@ def snapshot(nodes):
 def fix_out(node_id="ApexFaceFix", **overrides):
     preset = dict(target="Face", area_prompt="", sam3_model="sam3.1_multiplex_fp16.safetensors", threshold=0.5,
                   grow=4.0, feather=12.0, blend=0.95, padding=120, inpaint_resolution=1024, denoise=0.15,
-                  cfg=1.0, tone_match=True, seed=1, steps=0)
+                  cfg=1.0, tone_match=True, seed=1, steps=0, mask=None, detector=None)
     preset.update(overrides)
     return stages._expand(EXTERNAL, None, preset["target"], preset["area_prompt"], preset["sam3_model"],
                           preset["threshold"], preset["grow"], preset["feather"], preset["blend"],
                           preset["padding"], preset["inpaint_resolution"], preset["denoise"], preset["cfg"],
-                          preset["tone_match"], preset["seed"], preset["steps"], node_id)
+                          preset["tone_match"], preset["seed"], preset["steps"], node_id,
+                          mask=preset["mask"], detector=preset["detector"])
+
+
+@contextlib.contextmanager
+def mock_folder_files(loras):
+    """Pretend these LoRA files are installed."""
+    fp = sys.modules["folder_paths"]
+    original = fp.get_filename_list
+    fp.get_filename_list = lambda category: list(loras) if category == "loras" else original(category)
+    try:
+        yield
+    finally:
+        fp.get_filename_list = original
+
+
+@contextlib.contextmanager
+def person_mask_models(downloads):
+    """Swap LCPersonMask for a copy whose models are either all downloads or all installed."""
+    registry = sys.modules["nodes"].NODE_CLASS_MAPPINGS
+    original = registry["LCPersonMask"]
+    swapped = person_mask_cls(downloads=downloads)
+    swapped.RETURN_NAMES = ("cutout", "mask", "raw_mask")
+    registry["LCPersonMask"] = swapped
+    try:
+        yield
+    finally:
+        registry["LCPersonMask"] = original
 
 
 def fix(node_id="ApexFaceFix", **overrides):
@@ -341,7 +409,83 @@ def test_info_line_names_the_fields_and_drops_empty_ones():
 def test_face_fix_reports_the_sam3_file_and_its_values():
     ui = fix_out().ui
     assert isinstance(ui.get("apex_info"), list), ui          # a bare string would arrive as single characters
-    assert ui["apex_info"][0] == "Face Fix · target Face · sam3 sam3.1_multiplex_fp16.safetensors · denoise 0.15", ui
+    assert ui["apex_info"][0] == ("Face Fix · detector SAM 3 sam3.1_multiplex_fp16.safetensors · target Face · "
+                                   "denoise 0.15"), ui
+
+
+# ------------------------------------------------------------------------------------------
+# T5: a wired mask, and a second region source that falls back loudly
+# ------------------------------------------------------------------------------------------
+ANYPAINT = "Krea 2/Utilities/krea2_anypaint_rank32.safetensors"
+
+
+def test_the_detector_always_offers_both_values():
+    schema = stages.ApexFaceFix.define_schema()
+    detector = [p for p in schema.inputs if p.id == "detector"][0]
+    assert detector.kw["options"] == list(common.DETECTORS), detector.kw      # a saved value must stay valid
+    assert detector.kw["default"] == common.DETECTOR_SAM3
+
+
+def test_a_wired_mask_uses_anypaint_and_needs_no_sam3_model():
+    out = fix_out(mask="<wired mask>", sam3_model="UNAVAILABLE · no local model")
+    graph = snapshot(out.expand)
+    assert [n["class_type"] for n in graph] == ["LCPipeOut", "LCPipeOut", "LCKrea2AnyPaint", "LCPipeEdit",
+                                               "LCBatchImageComparer"], graph
+    assert graph[2]["inputs"] == {"model": "@n0:1", "clip": "@n0:2", "vae": "@n0:3", "image": "@n1:7",
+                                  "mask": "<wired mask>", "prompt": "@n0:12", "lora": ANYPAINT,
+                                  "lora_strength": 1.0, "seed": 1, "steps": 8, "sampler_name": "@n0:23",
+                                  "scheduler": "@n0:24", "crop_to_mask": True, "padding": 120,
+                                  "inpaint_resolution": 1024, "boundary_px": 32, "vlm_reference": True,
+                                  "composite": "keep original"}, graph[2]["inputs"]
+    assert graph[3]["inputs"] == {"pipe": EXTERNAL, "image": "@n2:0"}
+    assert graph[4]["inputs"] == {"image_a": "@n2:0", "image_b": "@n1:7"}
+    line = out.ui["apex_info"][0]
+    assert line == (f"Face Fix · detector wired mask · AnyPaint {ANYPAINT.split('/')[-1]} · target Face"), line
+
+
+def test_an_area_prompt_becomes_the_paint_prompt():
+    graph = snapshot(fix_out(mask="<wired mask>", area_prompt="natural skin texture").expand)
+    assert graph[2]["inputs"]["prompt"] == "natural skin texture"
+
+
+def test_the_mask_path_resolves_the_lora_by_file_name_not_folder():
+    with mock_folder_files(["Other/style_lora.safetensors", "some/folder/my_AnyPaint_v2.safetensors"]):
+        assert common.anypaint_lora() == "some/folder/my_AnyPaint_v2.safetensors"
+
+
+def test_a_missing_anypaint_lora_stops_before_the_graph():
+    with mock_folder_files(["Other/style_lora.safetensors"]):
+        try:
+            fix_out(mask="<wired mask>")
+        except RuntimeError as error:
+            message = str(error)
+        else:
+            raise AssertionError("the mask path must stop when no AnyPaint LoRA is installed")
+    assert "anypaint" in message.lower() and "loras" in message.lower(), message
+
+
+def test_person_mask_unavailable_takes_the_sam3_path_and_says_so():
+    with person_mask_models(downloads=True):
+        out = fix_out(detector=common.DETECTOR_PERSON)
+    graph = snapshot(out.expand)
+    assert [n["class_type"] for n in graph] == ["LCPipeOut", "LCPipeOut", "LCPipeEdit", "LCSmartInpaintPipe",
+                                               "LCPipeEdit", "LCBatchImageComparer"], graph
+    line = out.ui["apex_info"][0]
+    assert line.startswith("Face Fix · detector Person mask · face unavailable"), line
+    assert "used SAM 3 sam3.1_multiplex_fp16.safetensors" in line, line
+
+
+def test_person_mask_available_boxes_the_face_and_paints_through_it():
+    with person_mask_models(downloads=False):
+        out = fix_out(detector=common.DETECTOR_PERSON)
+    graph = snapshot(out.expand)
+    assert [n["class_type"] for n in graph] == ["LCPipeOut", "LCPipeOut", "LCPersonMask", "LCKrea2AnyPaint",
+                                               "LCPipeEdit", "LCBatchImageComparer"], graph
+    person = graph[2]["inputs"]
+    assert person["image"] == "@n1:7" and person["face"] is True and person["engine"] == "segformer", person
+    assert person["segformer_model"] == "segformer_b2_clothes (local)" and person["vitmatte_model"] == "vitmatte (local)"
+    assert graph[3]["inputs"]["mask"] == "@n2:1"
+    assert out.ui["apex_info"][0].startswith("Face Fix · detector person mask (face) · AnyPaint"), out.ui
 
 
 def test_upscale_reports_the_model_and_the_scale():
@@ -365,13 +509,17 @@ EXPECTED_INPUTS = {
 }
 
 
-def test_the_card_fixture_matches_the_live_upscale_inputs():
+def test_the_card_fixture_matches_the_live_inputs():
     """The harness and build_workflows.py render from dev/apex_v1_schema.json, so it may not drift from the real
     schema. The v1 layout lists required inputs first, then optional ones, each in schema order."""
-    fixture = json.loads((ROOT / "dev/apex_v1_schema.json").read_text(encoding="utf-8"))["ApexUpscale"]["input"]
-    ports = list(upscale.ApexUpscale.define_schema().inputs)
-    want = [p.id for p in ports if not p.optional] + [p.id for p in ports if p.optional]
-    assert list(fixture.get("required", {})) + list(fixture.get("optional", {})) == want
+    fixture = json.loads((ROOT / "dev/apex_v1_schema.json").read_text(encoding="utf-8"))
+    classes = {name: upscale.ApexUpscale for name in ("ApexUpscale",)}
+    classes.update({name: getattr(stages, name) for name in ("ApexFaceFix", "ApexEyeFix", "ApexHandFix", "ApexDetailer")})
+    for node_id, cls in classes.items():
+        ports = list(cls.define_schema().inputs)
+        want = [p.id for p in ports if not p.optional] + [p.id for p in ports if p.optional]
+        entry = fixture[node_id]["input"]
+        assert list(entry.get("required", {})) + list(entry.get("optional", {})) == want, node_id
 
 
 def test_input_order_is_append_only():
@@ -394,13 +542,20 @@ TESTS = [
     test_area_prompt_adds_a_conditioning_node,
     test_upscale_graph,
     test_upscale_with_a_wired_image_skips_the_pipe_read,
+    test_the_detector_always_offers_both_values,
+    test_a_wired_mask_uses_anypaint_and_needs_no_sam3_model,
+    test_an_area_prompt_becomes_the_paint_prompt,
+    test_the_mask_path_resolves_the_lora_by_file_name_not_folder,
+    test_a_missing_anypaint_lora_stops_before_the_graph,
+    test_person_mask_unavailable_takes_the_sam3_path_and_says_so,
+    test_person_mask_available_boxes_the_face_and_paints_through_it,
     test_upscale_appends_its_inputs_and_hides_the_placeholder_file,
     test_model_file_options_drops_anything_that_is_not_a_model,
     test_a_chosen_model_upscales_with_the_loader,
     test_refine_adds_one_sampler_fed_by_the_pipe,
     test_refine_with_zero_denoise_adds_no_pass_at_all,
     test_the_chosen_model_is_reported_instead_of_lc_vosr2,
-    test_the_card_fixture_matches_the_live_upscale_inputs,
+    test_the_card_fixture_matches_the_live_inputs,
     test_input_order_is_append_only,
 ]
 

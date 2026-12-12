@@ -14,12 +14,18 @@ PIPE = io.Custom("LC_PIPE")
 # Output slots of LCPipeOut. Index 0 is the pipe itself, then LC123's SLOT_ORDER (lc_pipe_io.py), then
 # protect_mask last. A saved wire stores the slot number, so these may never be renumbered.
 PO_MODEL, PO_CLIP, PO_VAE, PO_IMAGE = 1, 2, 3, 7
-PO_POSITIVE, PO_NEGATIVE = 14, 16
+PO_POSITIVE_PROMPT, PO_POSITIVE, PO_NEGATIVE = 12, 14, 16
 PO_SEED, PO_TOTAL_STEPS, PO_CFG = 17, 18, 19
 PO_SAMPLER, PO_SCHEDULER, PO_DETAILER_STEPS = 23, 24, 25
 PO_PROTECT_MASK = 26
 
 MODEL_SUFFIXES = (".safetensors", ".pth", ".pt", ".ckpt", ".onnx", ".bin", ".sft")
+
+# Where a fix stage looks for its target. Both values stay in the list on every machine, so a workflow saved with
+# either one still validates and loads; one that cannot run falls back to the other and says so.
+DETECTOR_SAM3 = "SAM 3 · words (today)"
+DETECTOR_PERSON = "Person mask · face"
+DETECTORS = (DETECTOR_SAM3, DETECTOR_PERSON)
 
 UNAVAILABLE = "UNAVAILABLE · "
 
@@ -108,6 +114,62 @@ def installed_models(category: str) -> list:
         return model_file_options(folder_paths.get_filename_list(category))
     except Exception:
         return []
+
+
+def _is_download(option) -> bool:
+    """LC lists a model it has not downloaded yet as a 'Download' entry, so it cannot be used offline."""
+    text = str(option)
+    return "download" in text.lower() or text.startswith("⬇")
+
+
+def person_mask_available() -> tuple:
+    """(usable, reason) for LC Person Mask. Its default engine needs two segformer/vitmatte models that are fetched
+    on first use, so while either is still a download entry the node cannot run without a network fetch."""
+    cls = upstream_class("LCPersonMask")
+    if cls is None:
+        return False, "LC Person Mask is not installed"
+    try:
+        required = cls.INPUT_TYPES().get("required", {})
+    except Exception:
+        return False, "LC Person Mask cannot be read"
+    missing = [label for name, label in (("segformer_model", "segformer"), ("vitmatte_model", "vitmatte"))
+               if not [o for o in ((required.get(name) or [()])[0] or ()) if not _is_download(o)]]
+    if missing:
+        return False, " and ".join(missing) + " not installed"
+    return True, ""
+
+
+def anypaint_lora() -> str:
+    """The AnyPaint LoRA, found by file name across the installed LoRAs (never by a fixed folder). Empty when none
+    is installed, so the caller can stop before the graph runs."""
+    installed = lora_files()
+    for name in choices("LCKrea2AnyPaint", "lora") + installed:
+        if name in installed and "anypaint" in name.lower():
+            return name
+    return ""
+
+
+def node_defaults(node_id: str, **overrides) -> dict:
+    """Every required input of an upstream node at its own default, plus the overrides. For nodes with many required
+    values (LC Person Mask has 17) this keeps the graph honest without copying defaults that could drift."""
+    out = dict(overrides)
+    cls = upstream_class(node_id)
+    try:
+        required = cls.INPUT_TYPES().get("required", {}) if cls else {}
+    except Exception:
+        return out
+    link_types = {"MODEL", "CLIP", "VAE", "IMAGE", "MASK", "LATENT", "CONDITIONING", "LC_PIPE", "*"}
+    for name, spec in required.items():
+        if name in out or not spec:
+            continue
+        if isinstance(spec[0], str) and spec[0] in link_types:
+            continue
+        options = spec[1] if len(spec) > 1 and isinstance(spec[1], dict) else {}
+        if "default" in options:
+            out[name] = options["default"]
+        elif isinstance(spec[0], (list, tuple)) and spec[0]:
+            out[name] = spec[0][0]
+    return out
 
 
 def info_line(label: str, **fields) -> str:

@@ -28,7 +28,8 @@ def test_no_stage_discards_the_comparer():
 
 
 def test_every_stage_returns_the_comparer_output():
-    for name, expected in (("stages.py", 1), ("edit.py", 2), ("upscale.py", 1)):
+    # stages.py has two paths (SAM 3 words, and the mask/person-mask paint path), each returning its comparer
+    for name, expected in (("stages.py", 2), ("edit.py", 2), ("upscale.py", 1)):
         src = (ROOT / name).read_text(encoding="utf-8")
         got = src.count("compared.out(0)")
         assert got == expected, (name, got, expected)
