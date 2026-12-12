@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.7
+
+A metadata fix. No node input changed, so saved workflows keep working.
+
+- **The workflow AIR now reaches the block Civitai reads.** APEX fills LC Save Metadata's `civitai_air` with the AIR from `credit.json`, so a Canvas draft or an APEX Save names the workflow in `civitaiResources`. Before this, the AIR sat only in the workflow's own `extra.airs` list, and Civitai did not link it.
+- **`dev/png_report.py` shows what a PNG really carries.** It lists every text chunk with its size and whether it sits before or after the image data, and fails when `prompt` or `workflow` is missing or too big for Civitai.
+
 ## 3.2.6
 
 A settings and packaging release. No node input changed, so saved workflows keep working.

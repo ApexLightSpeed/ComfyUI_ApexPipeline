@@ -296,7 +296,7 @@ Less tested: the style presets (Photo, Anime, 3D) are starting points that haven
 
 ## A small request
 
-Images saved with **APEX Save** (PNG, with *Embed workflow* on) carry the APEX workflow's Civitai reference. That reference points at the current APEX version page on Civitai, so it stays correct when the file changes, and Civitai can list the picture under *Resources used*. Please leave it in. JPEG and WebP can't carry a workflow, so they don't credit it.
+Images saved with **APEX Save** (PNG, with *Embed workflow* on) carry the APEX workflow's Civitai reference. That reference points at the current APEX version page on Civitai, so it stays correct when the file changes, and Civitai can list the picture under *Resources used*. Please leave it in. JPEG and WebP can't carry a workflow, so they don't credit it. To see what an image really carries before you post it, run `python dev/png_report.py <image>`.
 
 <br>
 
