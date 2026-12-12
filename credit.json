@@ -2,5 +2,7 @@
   "_note": "Workflow credit for Civitai. Civitai reads AIRs from the ComfyUI workflow's extra.airs and lists them under Resources used / Workflows. Update 'airs' when you publish a new version (copy the AIR from the version page), then run: python dev/stamp_credit.py",
   "creator": "ApexLightSpeed",
   "workflow_name": "ComfyUI Apex Workflow",
-  "airs": ["urn:air:krea2:unknown:civitai:3027606@3441098+3340713"]
+  "airs": [
+    "urn:air:krea2:unknown:civitai:3027606@3513199+3429277"
+  ]
 }

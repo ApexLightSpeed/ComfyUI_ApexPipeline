@@ -11,6 +11,7 @@ A stability and packaging release. No node input changed, so saved workflows kee
 - **The offline suite no longer writes into the repo.** Two tests used a fake `folder_paths` that left a `MagicMock/...` folder next to the code. They now use a real temp folder, and `dev/test_no_repo_writes.py` fails if any test leaves a file behind.
 - **More automated checks:** the Library's JSON store (`dev/test_library_store.py`), its path containment (`dev/test_library_paths.py`), the release metadata (`dev/test_metadata.py`), and a scan of the whole release ZIP for the flagged text (`dev/test_no_bind.py`).
 - Removed two unused imports (`compare_node` in `output.py`, `VISION_MODEL` in `vision.py`) and the unused `VISION_MODEL` type in `common.py`.
+- **Workflow credit points at the current APEX version page on Civitai.** The AIR in `credit.json` and in every shipped workflow is the new one, so a picture saved by APEX Save lists the APEX workflow under Resources used. `python dev/apply_civitai_air.py "<AIR>"` applies a pasted AIR in one step, and `dev/check_png_credit.py` proves a real PNG carries it.
 - The registry description now matches the GitHub one.
 
 ## 3.2.3
