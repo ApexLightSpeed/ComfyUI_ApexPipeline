@@ -54,7 +54,15 @@ Then restart ComfyUI and hard-refresh the browser (Ctrl+F5).
 **No terminal? Use the ZIP.** Download [apex.zip](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/releases/latest/download/apex.zip), and unzip it into `custom_nodes`. It makes a folder named `apex`. Restart ComfyUI, then press Ctrl+F5 in the browser. To update, unzip the new `apex.zip` over the old folder.
 
 > [!NOTE]
-> Folder name: the git route above uses **`zz_apex_pipeline`**, the ZIP makes **`apex`**. Both work. The `zz_` only makes ComfyUI load APEX after Lonecatone's packs. If the model dropdowns are empty right after the first start, rename the folder to `zz_apex_pipeline` and restart ComfyUI once. If you already have the two Lonecatone packs, skip those two git lines.
+> Folder name: each route makes a different folder, and all of them work.
+>
+> | Route | Folder in `custom_nodes` | Rename it? |
+> |---|---|---|
+> | git clone above | `zz_apex_pipeline` | Yes, if you like |
+> | The ZIP | `apex` | Yes, if you like |
+> | ComfyUI Manager / Registry | `apex-pipeline` | No. Leave it as it is |
+>
+> The `zz_` in front only makes ComfyUI load APEX after Lonecatone's packs, which matters for one thing: Studio reads its model, text encoder and VAE lists when it loads, so those lists are empty if APEX loads first. Nothing else depends on the name. ComfyUI does not promise the order it loads packs in, so `zz_` is a tip, not a promise; a restart after Lonecatone's packs are installed also fixes it. If you already have the two Lonecatone packs, skip those two git lines.
 
 <details>
 <summary><b>Already installed something called APEX or Apex Pipeline?</b></summary>
@@ -100,7 +108,7 @@ cd custom_nodes/zz_apex_pipeline   # git install
 git pull
 ```
 
-Restart ComfyUI and hard-refresh. Keep `ComfyUI_LC123_nodes` up to date too. APEX was built against version 1.58.x.
+Manager installs update from Manager itself; only the git and ZIP installs use the two `cd` lines above. Restart ComfyUI and hard-refresh. Keep `ComfyUI_LC123_nodes` up to date too. APEX was built against version 1.58.x.
 
 </details>
 
@@ -241,7 +249,7 @@ The model pickers list only files that are actually installed, and you can brows
 
 **Nodes show up red or "missing".** Install `ComfyUI_LC123_nodes` and `ComfyUI_LC_MaskMaker_nodes`, then restart ComfyUI. The startup log shows what loaded. Look for lines starting with `[APEX]`.
 
-**The model dropdowns are empty.** APEX has to load after Lonecatone's packs. Check the folder is named `zz_apex_pipeline` (rename `apex` if you installed the ZIP), then restart ComfyUI fully. A browser refresh isn't enough.
+**The model dropdowns are empty.** Studio reads those lists from Lonecatone's packs when APEX loads, so the packs must load first. Install `ComfyUI_LC123_nodes` and `ComfyUI_LC_MaskMaker_nodes`, then restart ComfyUI fully (a browser refresh isn't enough). If it still happens: for a git or ZIP install, rename the folder to `zz_apex_pipeline` and restart once. Do not rename a Manager install; update it from Manager instead.
 
 **Two copies of APEX.** Delete the older one. See the note under Install.
 
