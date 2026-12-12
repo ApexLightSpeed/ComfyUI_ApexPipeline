@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.5
+
+A credit fix. No node input changed, so saved workflows keep working.
+
+- **The workflow credit now names the real Civitai file.** `credit.json` and all seven workflows carried file id `3429277`, which does not exist on the APEX version page, so the credit pointed at nothing. They now carry `urn:air:krea2:unknown:civitai:3027606@3513199+3429332`, the file that Civitai lists for that version. `dev/test_credit.py` uses the same AIR.
+
 ## 3.2.4
 
 A stability and packaging release. No node input changed, so saved workflows keep working.

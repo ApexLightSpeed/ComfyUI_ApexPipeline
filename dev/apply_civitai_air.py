@@ -2,7 +2,7 @@
 """Applies one Civitai AIR to credit.json and every shipped workflow.
 
 Usage:
-  python dev/apply_civitai_air.py "urn:air:krea2:unknown:civitai:3027606@3513199+3429277"
+  python dev/apply_civitai_air.py "urn:air:krea2:unknown:civitai:3027606@3513199+3429332"
 
 Copy the AIR from the new Civitai version page. The model id must match the one in credit.json
 (override with --model). Bad input exits 2 and writes nothing.

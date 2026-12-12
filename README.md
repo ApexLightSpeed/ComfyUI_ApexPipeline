@@ -279,6 +279,7 @@ This release was checked without a GPU. It has not been run start to finish on e
 Checked without a GPU:
 
 - 3.2.4 keeps the before/after slider fix and the Registry security scan fix from 3.2.3. The slider fix is checked by tests of the graph wiring and of the event routing; it has not yet been watched on a real run.
+- 3.2.5 fixes the workflow credit: `credit.json` and all seven workflows now name the real Civitai file id.
 - 3.2.4 makes the library's file writes safer, makes the dev checks run on Windows too, and adds a check for the workflow credit in a saved PNG.
 - The workflow credit in `credit.json` and in all seven workflows now points at the current APEX version page on Civitai. To prove a picture carries it, run `python dev/check_png_credit.py <png>` on the file.
 - Every call APEX makes into Lonecatone's nodes was checked against their schemas (LC123 1.58.1, MaskMaker 0.29.26, Vision 1.6.46): input names, required inputs, combo values, number ranges, output slots and socket types.

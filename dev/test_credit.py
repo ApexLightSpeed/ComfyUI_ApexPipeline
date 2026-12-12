@@ -18,7 +18,7 @@ DEV = ROOT / "dev"
 sys.path.insert(0, str(DEV))
 
 AIR_RE = re.compile(r"^urn:air:[a-z0-9]+:[a-z0-9]+:civitai:\d+@\d+(?:\+\d+)?$")
-AIR = "urn:air:krea2:unknown:civitai:3027606@3513199+3429277"
+AIR = "urn:air:krea2:unknown:civitai:3027606@3513199+3429332"
 AIR_BARE = "urn:air:krea2:unknown:civitai:3027606@3513199"
 
 # output.py imports ComfyUI's modules; stub them the way dev/test_save_args.py does, and give folder_paths a real
