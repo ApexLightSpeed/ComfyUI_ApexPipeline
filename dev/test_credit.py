@@ -86,6 +86,18 @@ for path in workflows:
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["extra"]["airs"] == credit["airs"], (path.name, data["extra"].get("airs"))
 
+# 3b. every shipped workflow saves with Embed workflow on, and every Canvas keeps its drafts
+for path in workflows:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    saves = [n for n in data["nodes"] if n["type"] == "ApexSave"]
+    assert saves, path.name + ": no APEX Save node, so a run cannot embed the workflow"
+    for node in saves:
+        assert node["widgets_values"][4] is True, path.name + ": APEX Save has Embed workflow off"
+    for node in (n for n in data["nodes"] if n["type"] == "ApexCanvas"):
+        assert node["widgets_values"][-1] is True, path.name + ": Canvas save drafts is off"
+assert any(n["type"] == "ApexCanvas" for p in workflows for n in json.loads(p.read_text(encoding="utf-8"))["nodes"]), \
+    "no workflow has a Canvas, so the draft check tests nothing"
+
 # 4. every AIR has the shape Civitai expects
 for air in credit["airs"]:
     assert AIR_RE.match(air), "credit.json: bad AIR " + air
