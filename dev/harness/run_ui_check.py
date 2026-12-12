@@ -103,13 +103,16 @@ async def main():
         # Canvas with no Checkpoint after it: Generate must run the WHOLE workflow (no target list), so Save is reached
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.__queued=0; window.app.queued=0; window.makeNode('ApexCanvas',1)}""")
         await pg.wait_for_timeout(300)
-        label = await pg.inner_text(".apx-stage-actions button >> nth=0")
-        await pg.click(".apx-stage-actions button >> nth=0"); await pg.wait_for_timeout(200)
+        # The card has more than one .apx-stage-actions row (prompt box first), so pick buttons by their text,
+        # never by position: position once matched "PROMPT LIBRARY" and the check failed for the wrong reason.
+        gen_btn = ".apx-stage-actions button:has-text(\"Generate\") >> nth=0"
+        label = await pg.inner_text(gen_btn)
+        await pg.click(gen_btn); await pg.wait_for_timeout(200)
         queued = await pg.evaluate("window.__queued||0"); qargs = await pg.evaluate("window.__lastQueueArgs||[]")
         runs_on = "continue" in label.lower()
-        print("generate without checkpoint | runs on:", str(runs_on).lower(), "| queued:", queued, "| target list:", len(qargs) > 2)
+        print("generate without checkpoint | label:", label, "| runs on:", str(runs_on).lower(), "| queued:", queued, "| target list:", len(qargs) > 2)
         assert runs_on and queued == 1 and len(qargs) <= 2, (label, queued, qargs)
-        await pg.click(".apx-stage-actions button:has-text(\"Save\")"); await pg.wait_for_timeout(200)
+        await pg.click(".apx-stage-actions button[title=\"Save the current picture with APEX Save\"]"); await pg.wait_for_timeout(200)
         assert await pg.evaluate("window.__queued||0") == 2, "Save must queue a full run"
 
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexReview',7)}""")

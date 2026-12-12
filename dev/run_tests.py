@@ -13,6 +13,7 @@ import importlib.util
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,14 @@ def main():
     checks.append(("check_js_names.mjs", [args.node, str(DEV / "check_js_names.mjs"), *js]))
     checks.append(("check_workflows.py", [args.python, str(DEV / "check_workflows.py")]))
     checks.append(("build_zip.py --check", [args.python, str(DEV / "build_zip.py"), "--check"]))
+    # The UI check needs playwright + Chromium, which is a big optional download. Skip loudly rather than
+    # fail: a false pass is worse, so it is never counted when it did not run.
+    harness = DEV / "harness" / "run_ui_check.py"
+    if importlib.util.find_spec("playwright") is None:
+        print("\n== dev/harness/run_ui_check.py")
+        print("SKIPPED: playwright is not installed (python -m pip install playwright && python -m playwright install chromium)")
+    else:
+        checks.append(("dev/harness/run_ui_check.py", [args.python, str(harness), str(Path(tempfile.mkdtemp()) / "ui")]))
 
     failed = [label for label, command in checks if not run(label, command)]
     print(f"\n{len(checks) - len(failed)}/{len(checks)} checks passed")
