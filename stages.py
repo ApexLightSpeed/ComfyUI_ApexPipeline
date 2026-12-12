@@ -10,11 +10,16 @@ per-stage steps and a before/after compare. Pausing lives in APEX Checkpoint so 
 
 from __future__ import annotations
 
+import logging
+import os
+
 from comfy_api.latest import io
 from comfy_execution.graph_utils import GraphBuilder
 
-from .common import (PIPE, PO_CLIP, PO_DETAILER_STEPS, PO_SEED, combo_input, compare_node, pipe_image,
+from .common import (PIPE, PO_CLIP, PO_DETAILER_STEPS, PO_SEED, combo_input, compare_node, info_line, pipe_image,
                      require_upstream, unavailable_value)
+
+log = logging.getLogger("APEX")
 
 # Defaults mirror Lonecatone's Simple Krea 2 workflow (Face/Eye Detailer + his control panel: feather 12, denoise 0.15)
 PRESETS = {
@@ -68,7 +73,7 @@ def _schema(node_id):
 
 
 def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feather, blend, padding,
-            inpaint_resolution, denoise, cfg, tone_match, seed, steps):
+            inpaint_resolution, denoise, cfg, tone_match, seed, steps, node_id="ApexFaceFix"):
     require_upstream("LCPipeOut", "LCPipeEdit", "LCSmartInpaintPipe", "LCPromptToConditioning",
                      "LCBatchImageComparer")
     if unavailable_value(sam3_model):
@@ -102,7 +107,12 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
     out_pipe = g.node("LCPipeEdit", pipe=fixed.out(0), **restore).out(0)
 
     compared = compare_node(g, before, fixed.out(1))
-    return io.NodeOutput(out_pipe, compared.out(0), fixed.out(2), expand=g.finalize())
+    # What this stage really used, on the card and in the console (ADR-004). A list: execution.py flattens the
+    # ui dict's values, so a bare string would arrive one character at a time.
+    line = info_line(PRESETS[node_id]["name"].replace("APEX ", ""), target=str(target).strip(),
+                     sam3=os.path.basename(str(sam3_model)), denoise=denoise)
+    log.info("[APEX] %s", line)
+    return io.NodeOutput(out_pipe, compared.out(0), fixed.out(2), ui={"apex_info": [line]}, expand=g.finalize())
 
 
 def _make(node_id):
@@ -115,7 +125,7 @@ def _make(node_id):
         def execute(cls, pipe, target, sam3_model, threshold, grow, feather, blend, padding, inpaint_resolution,
                     denoise, cfg, tone_match, seed, steps, image=None, area_prompt=""):
             return _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feather, blend, padding,
-                           inpaint_resolution, denoise, cfg, tone_match, seed, steps)
+                           inpaint_resolution, denoise, cfg, tone_match, seed, steps, node_id)
 
     _Stage.__name__ = node_id
     _Stage.__qualname__ = node_id

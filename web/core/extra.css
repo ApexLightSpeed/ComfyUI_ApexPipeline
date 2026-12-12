@@ -7,6 +7,8 @@
 .apx-stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .apx-stage-actions .apx-btn { flex: 0 0 auto; }
 .apx-stage-meta { margin-left: auto; font: 9px var(--apx-mono); color: var(--apx-ink-faint); letter-spacing: 0.06em; }
+.apx-ranwith { font: 9px var(--apx-mono); color: var(--apx-ink-faint); letter-spacing: 0.04em; line-height: 1.5; overflow-wrap: anywhere; }
+.apx-ranwith[hidden] { display: none; }
 .apx-seedrow { display: flex; align-items: center; gap: 6px; }
 /* A seed box holds ten digits; the dice and lock sit next to it, never stretched across the card. */
 .apx-seedrow .apx-num { flex: none; width: 132px; }

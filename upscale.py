@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 from comfy_api.latest import io
 from comfy_execution.graph_utils import GraphBuilder
 
-from .common import PIPE, combo_input, compare_node, pipe_image, require_upstream
+from .common import PIPE, combo_input, compare_node, info_line, pipe_image, require_upstream
+
+log = logging.getLogger("APEX")
 
 
 class ApexUpscale(io.ComfyNode):
@@ -36,4 +40,6 @@ class ApexUpscale(io.ComfyNode):
         up = g.node("LCVOSRUpscalePipe", pipe=pipe, image=before, upscale_by=upscale_by, seed=seed,
                     color_alignment=color_alignment, tile_size=tile_size, vae_tile_size=vae_tile_size)
         compared = compare_node(g, before, up.out(1))
-        return io.NodeOutput(up.out(0), compared.out(0), up.out(2), expand=g.finalize())
+        line = info_line("Upscale", model="LC VOSR2", scale=upscale_by, color=color_alignment)
+        log.info("[APEX] %s", line)
+        return io.NodeOutput(up.out(0), compared.out(0), up.out(2), ui={"apex_info": [line]}, expand=g.finalize())

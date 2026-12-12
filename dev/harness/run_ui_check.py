@@ -77,7 +77,7 @@ async def main():
             await pg.wait_for_timeout(500)
             await pg.screenshot(path=str(OUT / f"{name or cls}.png"), full_page=True)
 
-        IMGS = "()=>{const n=window.app.graph._nodes[0]; n.onExecuted({a_images:[{filename:'before.png',subfolder:'',type:'output'}], b_images:[{filename:'after.png',subfolder:'',type:'output'}], images:[{filename:'APEX_00000.png',subfolder:'APEX',type:'output'}]})}"
+        IMGS = "()=>{const n=window.app.graph._nodes[0]; n.onExecuted({a_images:[{filename:'before.png',subfolder:'',type:'output'}], b_images:[{filename:'after.png',subfolder:'',type:'output'}], images:[{filename:'APEX_00000.png',subfolder:'APEX',type:'output'}], apex_info:['Face Fix · target Face · sam3 sam3.1_multiplex_fp16.safetensors · denoise 0.15']})}"
         await card("ApexCanvas", 1, IMGS)
         await card("ApexFaceFix", 2, IMGS)
         await card("ApexEyeFix", 3)
@@ -89,6 +89,19 @@ async def main():
         await card("ApexStudio", 9)
         await card("ApexIdentityEdit", 10)
         await card("ApexPreview", 11, IMGS)
+
+        # "Ran with" line: absent until a run reports it, then it names the model (ADR-004)
+        await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexFaceFix',2)}""")
+        await pg.wait_for_timeout(250)
+        hidden_before = await pg.evaluate("document.querySelector('.apx-ranwith').hidden")
+        await pg.evaluate("()=>{window.app.graph._nodes[0].onExecuted({apex_info:['Face Fix · target Face · sam3 sam3.1_multiplex_fp16.safetensors · denoise 0.15']})}")
+        ranwith = await pg.inner_text(".apx-ranwith")
+        print("ran with: hidden before a run:", hidden_before, "| text:", ranwith)
+        assert hidden_before and ranwith.startswith("Ran with: Face Fix"), (hidden_before, ranwith)
+        # a payload without the key must not invent a line
+        await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexEyeFix',3)}""")
+        await pg.evaluate("()=>{window.app.graph._nodes[0].onExecuted({images:[]})}")
+        assert await pg.evaluate("document.querySelector('.apx-ranwith').hidden"), "an empty payload must leave the line hidden"
 
         # behaviour checks on the canvas card
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexFaceFix',2)}""")

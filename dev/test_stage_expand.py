@@ -163,15 +163,19 @@ def snapshot(nodes):
             for n in nodes]
 
 
-def fix(node_id="ApexFaceFix", **overrides):
+def fix_out(node_id="ApexFaceFix", **overrides):
     preset = dict(target="Face", area_prompt="", sam3_model="sam3.1_multiplex_fp16.safetensors", threshold=0.5,
                   grow=4.0, feather=12.0, blend=0.95, padding=120, inpaint_resolution=1024, denoise=0.15,
                   cfg=1.0, tone_match=True, seed=1, steps=0)
     preset.update(overrides)
-    return snapshot(stages._expand(EXTERNAL, None, preset["target"], preset["area_prompt"], preset["sam3_model"],
-                                   preset["threshold"], preset["grow"], preset["feather"], preset["blend"],
-                                   preset["padding"], preset["inpaint_resolution"], preset["denoise"], preset["cfg"],
-                                   preset["tone_match"], preset["seed"], preset["steps"]).expand)
+    return stages._expand(EXTERNAL, None, preset["target"], preset["area_prompt"], preset["sam3_model"],
+                          preset["threshold"], preset["grow"], preset["feather"], preset["blend"],
+                          preset["padding"], preset["inpaint_resolution"], preset["denoise"], preset["cfg"],
+                          preset["tone_match"], preset["seed"], preset["steps"], node_id)
+
+
+def fix(node_id="ApexFaceFix", **overrides):
+    return snapshot(fix_out(node_id, **overrides).expand)
 
 
 # ------------------------------------------------------------------------------------------
@@ -255,6 +259,25 @@ def test_upscale_with_a_wired_image_skips_the_pipe_read():
 
 
 # ------------------------------------------------------------------------------------------
+# what a stage ran with (ADR-004): a list, because execution.py flattens the ui dict values
+# ------------------------------------------------------------------------------------------
+def test_info_line_names_the_fields_and_drops_empty_ones():
+    assert common.info_line("Upscale", model="LC VOSR2", scale="") == "Upscale · model LC VOSR2"
+    assert common.info_line("Upscale") == "Upscale"
+
+
+def test_face_fix_reports_the_sam3_file_and_its_values():
+    ui = fix_out().ui
+    assert isinstance(ui.get("apex_info"), list), ui          # a bare string would arrive as single characters
+    assert ui["apex_info"][0] == "Face Fix · target Face · sam3 sam3.1_multiplex_fp16.safetensors · denoise 0.15", ui
+
+
+def test_upscale_reports_the_model_and_the_scale():
+    ui = upscale.ApexUpscale.execute(EXTERNAL, "2x", 42, "wavelet", 512, 512).ui
+    assert ui["apex_info"][0] == "Upscale · model LC VOSR2 · scale 2x · color wavelet", ui
+
+
+# ------------------------------------------------------------------------------------------
 # inputs are append-only: a saved workflow stores widget values by position
 # ------------------------------------------------------------------------------------------
 # The 3.2.7 baseline, frozen. A new input may only be added AFTER these; anything that moves, renames or
@@ -281,6 +304,9 @@ def test_input_order_is_append_only():
 
 TESTS = [
     test_pipe_slots_match_the_upstream_names,
+    test_info_line_names_the_fields_and_drops_empty_ones,
+    test_face_fix_reports_the_sam3_file_and_its_values,
+    test_upscale_reports_the_model_and_the_scale,
     test_face_fix_graph,
     test_each_stage_keeps_its_own_defaults,
     test_steps_add_a_detailer_steps_edit_and_restore,

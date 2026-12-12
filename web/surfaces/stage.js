@@ -15,8 +15,9 @@ export function buildStage(ctrl, spec) {
     if (spec.seed) { setW(ctrl.node, spec.seed, Math.floor(Math.random() * 4294967295)); refreshers.forEach((r) => r()); }
     freezeCanvas(); queueTo(ctrl);
   }, { kind: "ghost", iconName: "dice", title: "New seed for this step only, then run up to here. Earlier steps stay as they are; later steps are not touched." });
+  const ranWith = h("div", { class: "apx-ranwith", hidden: true });
   const box = plate("Before / after");
-  box.body.append(h("div", { class: "apx-stagebox" }, cmp.root, h("div", { class: "apx-stage-actions" }, run, spec.seed ? reroll : null, orient, meta)));
+  box.body.append(h("div", { class: "apx-stagebox" }, cmp.root, h("div", { class: "apx-stage-actions" }, run, spec.seed ? reroll : null, orient, meta)), ranWith);
   ctrl.body.append(box.root);
   // Seed and Pause share one plate and one row: same controls, one section less height.
   const flow = plate(spec.seed ? "Seed & flow" : "Flow", { hint: spec.seed ? "this stage's own seed" : "" });
@@ -31,6 +32,9 @@ export function buildStage(ctrl, spec) {
     if (last.a && last.b) cmp.setImages(abs(last.a), abs(last.b));
   };
   ctrl.onExecuted = (msg) => {
+    // The node's ui payload names the model it really used (ADR-004). Absent = say nothing, never an error.
+    const info = Array.isArray(msg.apex_info) ? msg.apex_info[0] : msg.apex_info;
+    if (info) { ranWith.textContent = "Ran with: " + info; ranWith.hidden = false; }
     // the compare node sends the AFTER picture as a_images and the BEFORE picture as b_images
     const after = firstImage(msg, "a_images"), before = firstImage(msg, "b_images");
     if (before && after) {

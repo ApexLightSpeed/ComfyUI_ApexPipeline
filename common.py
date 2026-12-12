@@ -89,6 +89,12 @@ def unavailable_value(value) -> bool:
     return str(value or "").startswith("UNAVAILABLE")
 
 
+def info_line(label: str, **fields) -> str:
+    """One line that says what a stage really ran with. Shown on the card and logged once, so a run is never
+    anonymous and a substitution can never pass unnoticed."""
+    return " · ".join([label] + [f"{k.replace('_', ' ')} {v}" for k, v in fields.items() if v not in (None, "")])
+
+
 # --------------------------------------------------------------------------------------
 # option lists that do not depend on load order
 # --------------------------------------------------------------------------------------
