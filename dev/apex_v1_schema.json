@@ -2326,6 +2326,41 @@
      {
       "tooltip": "Optional. Empty = the picture inside the pipe."
      }
+    ],
+    "upscale_model": [
+     "COMBO",
+     {
+      "default": "\u2014 LC VOSR2 (today) \u2014",
+      "multiselect": false,
+      "options": [
+       "\u2014 LC VOSR2 (today) \u2014",
+       "RealESRGAN_x4plus.pth",
+       "RealESRGAN_x4plus_anime_6B.pth"
+      ],
+      "tooltip": "Leave on LC VOSR2 for the old behaviour. Any other entry is an upscale model from your models/upscale_models folder: it decides the scale on its own, so PARAMETERS > Scale no longer applies."
+     }
+    ],
+    "preserve": [
+     "COMBO",
+     {
+      "default": "none (today)",
+      "multiselect": false,
+      "options": [
+       "none (today)",
+       "refine"
+      ],
+      "tooltip": "Refine re-samples the upscaled picture at a low denoise with the pipe's own model, which puts back texture an upscaler smooths away. It costs one more sampling pass."
+     }
+    ],
+    "refine_denoise": [
+     "FLOAT",
+     {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "tooltip": "0 = no refine pass. 0.15-0.30 is the useful range."
+     }
     ]
    }
   },

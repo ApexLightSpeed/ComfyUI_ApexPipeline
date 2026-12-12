@@ -11,9 +11,15 @@ from comfy_api.latest import io
 
 PIPE = io.Custom("LC_PIPE")
 
-# Output slots of LCPipeOut (verified against the live schema: product_object_info.json)
+# Output slots of LCPipeOut. Index 0 is the pipe itself, then LC123's SLOT_ORDER (lc_pipe_io.py), then
+# protect_mask last. A saved wire stores the slot number, so these may never be renumbered.
 PO_MODEL, PO_CLIP, PO_VAE, PO_IMAGE = 1, 2, 3, 7
-PO_SEED, PO_DETAILER_STEPS = 17, 25
+PO_POSITIVE, PO_NEGATIVE = 14, 16
+PO_SEED, PO_TOTAL_STEPS, PO_CFG = 17, 18, 19
+PO_SAMPLER, PO_SCHEDULER, PO_DETAILER_STEPS = 23, 24, 25
+PO_PROTECT_MASK = 26
+
+MODEL_SUFFIXES = (".safetensors", ".pth", ".pt", ".ckpt", ".onnx", ".bin", ".sft")
 
 UNAVAILABLE = "UNAVAILABLE · "
 
@@ -87,6 +93,21 @@ def first_option(node_id: str, input_name: str, fallback=""):
 
 def unavailable_value(value) -> bool:
     return str(value or "").startswith("UNAVAILABLE")
+
+
+def model_file_options(files) -> list:
+    """Only real model files. A models folder often holds a readme or a 'put_your_model_here' placeholder, and
+    ComfyUI lists those next to the models (the user's upscale_models folder has one)."""
+    return [f for f in files if str(f).lower().endswith(MODEL_SUFFIXES)]
+
+
+def installed_models(category: str) -> list:
+    """Model files installed for a folder category, placeholders removed. Empty when ComfyUI is not loaded."""
+    try:
+        import folder_paths
+        return model_file_options(folder_paths.get_filename_list(category))
+    except Exception:
+        return []
 
 
 def info_line(label: str, **fields) -> str:

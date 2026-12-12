@@ -9,6 +9,7 @@ HIDDEN_OK = {"extra_pnginfo", "prompt", "workflow", "dynprompt", "unique_id", "a
 SOCKETS = {"IMAGE", "MASK", "LC_PIPE", "LATENT", "MODEL", "CLIP", "VAE", "CONDITIONING", "LC_VISION_MODEL"}
 NATIVE_OUT = {"LoadImage": ["IMAGE", "MASK"]}
 problems = []
+notes = []
 for source in sorted(ROOT.glob("*.py")):
     for name in re.findall(r"io\.Hidden\.(\w+)", source.read_text(encoding="utf-8")):
         if name not in HIDDEN_OK:
@@ -40,17 +41,29 @@ for path in sorted((ROOT / "workflows").glob("*.json")):
                 else:
                     widgets.append((k, t, o or {}))
         want = sum(2 if (o or {}).get("control_after_generate") else 1 for _, _, o in widgets)
-        if len(n["widgets_values"]) != want: problems.append(f"{name}: {cls}#{n['id']} has {len(n['widgets_values'])} widget values, schema needs {want}")
+        saved = n["widgets_values"]
+        # ComfyUI fills a missing tail with each widget's default, so a workflow saved before inputs were appended
+        # still loads. More values than widgets is the real error: a saved position has no widget to land in.
+        if len(saved) > want:
+            problems.append(f"{name}: {cls}#{n['id']} has {len(saved)} widget values, schema has {want} "
+                            f"(a saved value has no widget: an input moved or vanished)")
+        elif len(saved) < want:
+            notes.append(f"{name}: {cls}#{n['id']} has {len(saved)} of {want} widget values; the rest take their defaults")
         i = 0
         for k, t, o in widgets:
-            v = n["widgets_values"][i] if i < len(n["widgets_values"]) else None; i += 1
-            if t == "COMBO" and v not in o.get("options", []): problems.append(f"{name}: {cls}#{n['id']}.{k}={v!r} is not an available option")
-            if t in ("INT", "FLOAT") and isinstance(v, (int, float)):
-                if "min" in o and v < o["min"] or "max" in o and v > o["max"]: problems.append(f"{name}: {cls}#{n['id']}.{k}={v} out of range")
+            has = i < len(saved)
+            v = saved[i] if has else None; i += 1
+            if has:
+                if t == "COMBO" and v not in o.get("options", []): problems.append(f"{name}: {cls}#{n['id']}.{k}={v!r} is not an available option")
+                if t in ("INT", "FLOAT") and isinstance(v, (int, float)):
+                    if "min" in o and v < o["min"] or "max" in o and v > o["max"]: problems.append(f"{name}: {cls}#{n['id']}.{k}={v} out of range")
             if o.get("control_after_generate"):
-                if n["widgets_values"][i] not in ("fixed", "randomize", "increment", "decrement"): problems.append(f"{name}: {cls}#{n['id']}.{k} control value invalid")
+                if has and (i >= len(saved) or saved[i] not in ("fixed", "randomize", "increment", "decrement")):
+                    problems.append(f"{name}: {cls}#{n['id']}.{k} control value invalid")
                 i += 1
     print(f"{name}: {len(nodes)} nodes, {len(links)} links")
+for x in dict.fromkeys(notes):
+    print("  note:", x)
 if problems:
     print(f"\n{len(set(problems))} PROBLEM(S)"); [print("  x", p) for p in dict.fromkeys(problems)]; sys.exit(1)
 print("OK: all workflows are structurally valid")

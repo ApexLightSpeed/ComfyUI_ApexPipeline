@@ -5,6 +5,7 @@ GraphBuilder records the graph a node expands into. A changed argument name, a m
 inserted input fails here instead of in a real run.
 """
 import importlib
+import json
 import sys
 import types
 from pathlib import Path
@@ -122,6 +123,15 @@ def _install_fakes():
                                            "seed": ("INT",), "color_alignment": (["wavelet", "none"], {}),
                                            "tile_size": ("INT",), "vae_tile_size": ("INT",)}},
                               ("pipe", "image", "mask")),
+        # core ComfyUI nodes the model upscale and the refine pass use
+        "UpscaleModelLoader": ({"required": {"model_name": (["RealESRGAN_x4plus_anime_6B.pth"], {})}}, ("UPSCALE_MODEL",)),
+        "ImageUpscaleWithModel": ({"required": {"upscale_model": ("UPSCALE_MODEL",), "image": ("IMAGE",)}}, ("IMAGE",)),
+        "VAEEncode": ({"required": {"pixels": ("IMAGE",), "vae": ("VAE",)}}, ("LATENT",)),
+        "VAEDecode": ({"required": {"samples": ("LATENT",), "vae": ("VAE",)}}, ("IMAGE",)),
+        "KSampler": ({"required": {"model": ("MODEL",), "positive": ("CONDITIONING",), "negative": ("CONDITIONING",),
+                                  "latent_image": ("LATENT",), "seed": ("INT",), "steps": ("INT",), "cfg": ("FLOAT",),
+                                  "sampler_name": (["euler"], {}), "scheduler": (["simple"], {}),
+                                  "denoise": ("FLOAT",)}}, ("LATENT",)),
     }
 
     def fake_upstream(required, optional=None):
@@ -137,7 +147,9 @@ def _install_fakes():
     sys.modules["nodes"] = nodes
 
     fp = types.ModuleType("folder_paths")
-    fp.get_filename_list = lambda category: [] if category == "loras" else (["a.safetensors"] if category == "upscale_models" else [])
+    # a real models/upscale_models folder holds this placeholder file next to the models
+    fp.get_filename_list = lambda category: (["put_esrgan_and_other_upscale_models_here", "RealESRGAN_x4plus.pth",
+                                             "RealESRGAN_x4plus_anime_6B.pth"] if category == "upscale_models" else [])
     sys.modules["folder_paths"] = fp
 
     comfy = types.ModuleType("comfy")
@@ -189,6 +201,13 @@ def test_pipe_slots_match_the_upstream_names():
     assert names[common.PO_IMAGE] == "image"
     assert names[common.PO_SEED] == "seed"
     assert names[common.PO_DETAILER_STEPS] == "detailer_steps"
+    assert names[common.PO_POSITIVE] == "positive"
+    assert names[common.PO_NEGATIVE] == "negative"
+    assert names[common.PO_TOTAL_STEPS] == "total_steps"
+    assert names[common.PO_CFG] == "cfg_1"
+    assert names[common.PO_SAMPLER] == "sampler_name"
+    assert names[common.PO_SCHEDULER] == "scheduler"
+    assert names[common.PO_PROTECT_MASK] == "protect_mask"
 
 
 # ------------------------------------------------------------------------------------------
@@ -259,6 +278,59 @@ def test_upscale_with_a_wired_image_skips_the_pipe_read():
 
 
 # ------------------------------------------------------------------------------------------
+# a chosen upscale model, and the optional refine pass (ADR-003)
+# ------------------------------------------------------------------------------------------
+MODEL = "RealESRGAN_x4plus_anime_6B.pth"
+
+
+def upscale_of(**kw):
+    return {n["class_type"]: n["inputs"] for n in snapshot(
+        upscale.ApexUpscale.execute(EXTERNAL, "2x", 42, "wavelet", 512, 512, **kw).expand)}
+
+
+def test_upscale_appends_its_inputs_and_hides_the_placeholder_file():
+    inputs = upscale.ApexUpscale.define_schema().inputs
+    assert [p.id for p in inputs][-3:] == ["upscale_model", "preserve", "refine_denoise"], [p.id for p in inputs]
+    model = inputs[-3].kw
+    assert model["default"] == upscale.SENTINEL
+    assert model["options"] == [upscale.SENTINEL, "RealESRGAN_x4plus.pth", MODEL], model["options"]
+    assert all(p.optional for p in inputs[-3:]), "new inputs must be optional so an old workflow still loads"
+
+
+def test_model_file_options_drops_anything_that_is_not_a_model():
+    got = common.model_file_options(["put_esrgan_and_other_upscale_models_here", "README.md", "a.pth", "b.safetensors"])
+    assert got == ["a.pth", "b.safetensors"], got
+
+
+def test_a_chosen_model_upscales_with_the_loader():
+    graph = upscale_of(upscale_model=MODEL)
+    assert "LCVOSRUpscalePipe" not in graph
+    assert graph["UpscaleModelLoader"] == {"model_name": MODEL}
+    assert graph["ImageUpscaleWithModel"] == {"upscale_model": "@n1:0", "image": "@n0:7"}
+    assert graph["LCBatchImageComparer"] == {"image_a": "@n2:0", "image_b": "@n0:7"}
+
+
+def test_refine_adds_one_sampler_fed_by_the_pipe():
+    graph = upscale_of(upscale_model=MODEL, preserve="refine", refine_denoise=0.2)
+    assert graph["VAEEncode"] == {"pixels": "@n2:0", "vae": "@n0:3"}
+    assert graph["KSampler"] == {"model": "@n0:1", "positive": "@n0:14", "negative": "@n0:16",
+                                "latent_image": "@n3:0", "seed": "@n0:17", "steps": "@n0:18", "cfg": "@n0:19",
+                                "sampler_name": "@n0:23", "scheduler": "@n0:24", "denoise": 0.2}, graph["KSampler"]
+    assert graph["VAEDecode"] == {"samples": "@n4:0", "vae": "@n0:3"}
+    assert graph["LCBatchImageComparer"] == {"image_a": "@n5:0", "image_b": "@n0:7"}
+
+
+def test_refine_with_zero_denoise_adds_no_pass_at_all():
+    graph = upscale_of(upscale_model=MODEL, preserve="refine", refine_denoise=0.0)
+    assert "KSampler" not in graph and "VAEEncode" not in graph, sorted(graph)
+
+
+def test_the_chosen_model_is_reported_instead_of_lc_vosr2():
+    ui = upscale.ApexUpscale.execute(EXTERNAL, "2x", 42, "wavelet", 512, 512, upscale_model=MODEL).ui
+    assert ui["apex_info"][0] == "Upscale · model RealESRGAN_x4plus_anime_6B.pth", ui
+
+
+# ------------------------------------------------------------------------------------------
 # what a stage ran with (ADR-004): a list, because execution.py flattens the ui dict values
 # ------------------------------------------------------------------------------------------
 def test_info_line_names_the_fields_and_drops_empty_ones():
@@ -293,6 +365,15 @@ EXPECTED_INPUTS = {
 }
 
 
+def test_the_card_fixture_matches_the_live_upscale_inputs():
+    """The harness and build_workflows.py render from dev/apex_v1_schema.json, so it may not drift from the real
+    schema. The v1 layout lists required inputs first, then optional ones, each in schema order."""
+    fixture = json.loads((ROOT / "dev/apex_v1_schema.json").read_text(encoding="utf-8"))["ApexUpscale"]["input"]
+    ports = list(upscale.ApexUpscale.define_schema().inputs)
+    want = [p.id for p in ports if not p.optional] + [p.id for p in ports if p.optional]
+    assert list(fixture.get("required", {})) + list(fixture.get("optional", {})) == want
+
+
 def test_input_order_is_append_only():
     for node_id, expected in EXPECTED_INPUTS.items():
         schema = getattr(upscale, node_id, None) or getattr(stages, node_id, None)
@@ -313,6 +394,13 @@ TESTS = [
     test_area_prompt_adds_a_conditioning_node,
     test_upscale_graph,
     test_upscale_with_a_wired_image_skips_the_pipe_read,
+    test_upscale_appends_its_inputs_and_hides_the_placeholder_file,
+    test_model_file_options_drops_anything_that_is_not_a_model,
+    test_a_chosen_model_upscales_with_the_loader,
+    test_refine_adds_one_sampler_fed_by_the_pipe,
+    test_refine_with_zero_denoise_adds_no_pass_at_all,
+    test_the_chosen_model_is_reported_instead_of_lc_vosr2,
+    test_the_card_fixture_matches_the_live_upscale_inputs,
     test_input_order_is_append_only,
 ]
 
