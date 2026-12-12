@@ -53,7 +53,7 @@ git clone https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline zz_apex_pipelin
 
 Then restart ComfyUI and hard-refresh the browser (Ctrl+F5).
 
-**No terminal? Use the ZIP.** Download [apex.zip](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/releases/latest/download/apex.zip), and unzip it into `custom_nodes`. It makes a folder named `apex`. Restart ComfyUI, then press Ctrl+F5 in the browser. To update, unzip the new `apex.zip` over the old folder.
+**No terminal? Use the ZIP.** Download [apex.zip](https://github.com/ApexLightSpeed/ComfyUI_ApexPipeline/releases/latest/download/apex.zip), and unzip it into `custom_nodes`. The ZIP holds one folder, `apex`, with the files inside, so you end up with `custom_nodes/apex/__init__.py`. Do not unzip it into `custom_nodes/apex`, and do not make that folder first: you get `custom_nodes/apex/apex`, and ComfyUI does not see the nodes. Restart ComfyUI, then press Ctrl+F5 in the browser. To update, unzip the new `apex.zip` over the old folder.
 
 > [!NOTE]
 > Folder name: each route makes a different folder, and all of them work.
