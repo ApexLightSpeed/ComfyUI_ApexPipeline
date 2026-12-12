@@ -16,7 +16,7 @@ USER_ENV = "APEX_USER"   # set this when the host gives no user name and you wan
 
 def user_name():
     """The user folder APEX writes under. `default` unless APEX_USER names another one."""
-    name = (os.environ.get(USER_ENV) or "").strip()
+    name = (os.getenv(USER_ENV) or "").strip()
     if name and name not in (".", "..") and "/" not in name and "\\" not in name:
         return name
     return FALLBACK_USER

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.6
+
+A settings and packaging release. No node input changed, so saved workflows keep working.
+
+- **Fewer Registry scan findings.** The settings reads now use the short environment call the scanner accepts, so the three `info` findings on 3.2.4 drop to the one that is the Civitai lookup itself. That lookup stays: it is what gives a LoRA its real name.
+- **A check for the next release.** `dev/test_scan_clean.py` reads the file list the release ZIP uses and fails if a shipped file holds text the scanner can report. It allows the one Civitai request in `lora_info.py` and nothing else.
+
 ## 3.2.5
 
 A credit fix. No node input changed, so saved workflows keep working.

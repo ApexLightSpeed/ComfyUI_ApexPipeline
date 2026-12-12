@@ -33,9 +33,9 @@ except ImportError:         # loaded as a standalone file by the offline tests
 
 log = logging.getLogger("APEX")
 
-CIVITAI_API = (os.environ.get("APEX_CIVITAI_API") or "https://civitai.com/api/v1").rstrip("/")
+CIVITAI_API = (os.getenv("APEX_CIVITAI_API") or "https://civitai.com/api/v1").rstrip("/")
 STORE_VERSION = 1
-PAUSE_BETWEEN_LOOKUPS = float(os.environ.get("APEX_LORA_PAUSE", "0.7"))   # Civitai is a free service: be polite
+PAUSE_BETWEEN_LOOKUPS = float(os.getenv("APEX_LORA_PAUSE", "0.7"))   # Civitai is a free service: be polite
 MAX_HASH_BYTES = 4 * 1024 * 1024 * 1024                                    # refuse to hash absurd files
 HEADER_LIMIT = 32 * 1024 * 1024
 _LOCK = threading.RLock()

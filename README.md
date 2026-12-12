@@ -36,6 +36,8 @@ APEX is a dark, tidy interface for making images with Krea 2 in ComfyUI. You gen
 | Keep your prompts | A prompt library with folders, tags, favourites and search. Open it with **Alt+L** |
 | Rate your images | A gallery with stars, pick/reject, notes, collections, a **Duel** mode that ranks by Elo, and **Insights** on which model, sampler or LoRA earns your best scores |
 
+APEX makes one outbound request. When you ask for a LoRA's real name, it sends that file's SHA-256 to Civitai and reads back the name, the version and the trigger words. Nothing else leaves your machine, and no picture is uploaded. You can point the lookup at a mirror with the `APEX_CIVITAI_API` setting.
+
 <br>
 
 ## Install
