@@ -40,7 +40,7 @@ APEX is a dark, tidy interface for making images with Krea 2 in ComfyUI. You gen
 
 ## Install
 
-You need [ComfyUI](https://github.com/comfyanonymous/ComfyUI) with Krea 2 support and [git](https://git-scm.com/downloads). Open a terminal and run this from your ComfyUI folder:
+You need [ComfyUI](https://github.com/comfyanonymous/ComfyUI) 0.26.0 or newer, with Krea 2 support, and [git](https://git-scm.com/downloads). The newer ComfyUI is needed because APEX uses the newer node interface. Open a terminal and run this from your ComfyUI folder:
 
 ```bash
 cd custom_nodes
@@ -95,7 +95,8 @@ If any of these ships a `requirements.txt`, install it into the same Python envi
 <br>
 
 ```bash
-cd custom_nodes/zz_apex_pipeline
+cd custom_nodes/zz_apex_pipeline   # git install
+# ZIP install? use: cd custom_nodes/apex
 git pull
 ```
 
@@ -269,7 +270,9 @@ This release was checked without a GPU. It has not been run start to finish on e
 
 Checked without a GPU:
 
-- 3.2.3 fixed the missing before/after slider and the Comfy Registry security flag. The slider fix is checked by tests of the graph wiring and of the event routing; it has not yet been watched on a real run.
+- 3.2.4 keeps the before/after slider fix and the Registry security scan fix from 3.2.3. The slider fix is checked by tests of the graph wiring and of the event routing; it has not yet been watched on a real run.
+- 3.2.4 makes the library's file writes safer, makes the dev checks run on Windows too, and adds a check for the workflow credit in a saved PNG.
+- The workflow credit in `credit.json` and in all seven workflows now points at the current APEX version page on Civitai. To prove a picture carries it, run `python dev/check_png_credit.py <png>` on the file.
 - Every call APEX makes into Lonecatone's nodes was checked against their schemas (LC123 1.58.1, MaskMaker 0.29.26, Vision 1.6.46): input names, required inputs, combo values, number ranges, output slots and socket types.
 - All seven workflows were checked for links, slots, types and widget order.
 - The library (storage, ratings, Elo, collections, thumbnails, the path-traversal guard and every HTTP route) and "Reuse settings" have tests. The card layout is rendered headless and checked for console errors.
@@ -282,7 +285,7 @@ Less tested: the style presets (Photo, Anime, 3D) are starting points that haven
 
 ## A small request
 
-Images saved with **APEX Save** (PNG, with *Embed workflow* on) carry the APEX workflow's Civitai reference, so Civitai can list it under *Resources used*. Please leave it in. JPEG and WebP can't carry a workflow, so they don't credit it.
+Images saved with **APEX Save** (PNG, with *Embed workflow* on) carry the APEX workflow's Civitai reference. That reference points at the current APEX version page on Civitai, so it stays correct when the file changes, and Civitai can list the picture under *Resources used*. Please leave it in. JPEG and WebP can't carry a workflow, so they don't credit it.
 
 <br>
 
