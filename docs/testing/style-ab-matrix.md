@@ -60,6 +60,8 @@ Models installed at the time of writing (read from `Comfy-Desktop/ComfyUI-Instal
 | 2 | `python dev/harness/run_ui_check.py <dir>` | exits 0, no console errors | |
 | 3 | Canvas → Generate with a checkpoint after it | card shows "Ran with" | |
 | 4 | Face Fix with a wired mask | no SAM 3 model needed; card says which path ran | |
+| 4b | Load a pre-3.3 workflow in real ComfyUI (the shipped JSON files were not regenerated) | loads with no validation error; the new inputs show their defaults | |
+| 4c | Face Fix with `Detector = Person mask · face` where the segformer/vitmatte models are missing | runs through SAM 3 and "Ran with" says it fell back | |
 | 5 | Upscale with an anime model file | card names that file | |
 | 6 | Upscale with `preserve = refine`, denoise 0.2 | extra time, no error | |
 | 7 | Apply a style, then Undo | every touched value returns | |

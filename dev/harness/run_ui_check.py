@@ -66,18 +66,22 @@ async def main():
     errors = []
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        pg = await b.new_page(viewport={"width": 1500, "height": 1000})
+        # APEX_UI_WIDTH shrinks the viewport so a card can be checked at a narrow width
+        pg = await b.new_page(viewport={"width": int(os.environ.get("APEX_UI_WIDTH", "1500")), "height": 1000})
         pg.on("console", lambda m: errors.append(f"[{m.type}] {m.text}") if m.type in ("error", "warning") else None)
+        pg.on("response", lambda r: errors.append(f"[http {r.status}] {r.url}") if r.status >= 400 else None)
         pg.on("pageerror", lambda e: errors.append(f"[pageerror] {e}"))
         await pg.goto("http://127.0.0.1:8199/harness/page.html"); await pg.wait_for_function("window.ready === true", timeout=15000)
 
         async def card(cls, nid, fn=None, name=None):
             await pg.evaluate("""([c,i])=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode(c,i)}""", [cls, nid])
+            # every disclosure open: a screenshot is for reading the card, so nothing important stays folded
+            await pg.evaluate("()=>document.querySelectorAll('details.apx-disclosure').forEach(d=>{d.open=true})")
             if fn: await pg.evaluate(fn)
             await pg.wait_for_timeout(500)
             await pg.screenshot(path=str(OUT / f"{name or cls}.png"), full_page=True)
 
-        IMGS = "()=>{const n=window.app.graph._nodes[0]; n.onExecuted({a_images:[{filename:'before.png',subfolder:'',type:'output'}], b_images:[{filename:'after.png',subfolder:'',type:'output'}], images:[{filename:'APEX_00000.png',subfolder:'APEX',type:'output'}], apex_info:['Face Fix · target Face · sam3 sam3.1_multiplex_fp16.safetensors · denoise 0.15']})}"
+        IMGS = "()=>{const n=window.app.graph._nodes[0]; n.onExecuted({a_images:[{filename:'before.png',subfolder:'',type:'output'}], b_images:[{filename:'after.png',subfolder:'',type:'output'}], images:[{filename:'APEX_00000.png',subfolder:'APEX',type:'output'}], apex_info:['Face Fix · detector SAM 3 sam3.1_multiplex_fp16.safetensors · target Face · denoise 0.15']})}"
         await card("ApexCanvas", 1, IMGS)
         await card("ApexFaceFix", 2, IMGS)
         await card("ApexEyeFix", 3)
@@ -94,7 +98,7 @@ async def main():
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexFaceFix',2)}""")
         await pg.wait_for_timeout(250)
         hidden_before = await pg.evaluate("document.querySelector('.apx-ranwith').hidden")
-        await pg.evaluate("()=>{window.app.graph._nodes[0].onExecuted({apex_info:['Face Fix · target Face · sam3 sam3.1_multiplex_fp16.safetensors · denoise 0.15']})}")
+        await pg.evaluate("()=>{window.app.graph._nodes[0].onExecuted({apex_info:['Face Fix · detector SAM 3 sam3.1_multiplex_fp16.safetensors · target Face · denoise 0.15']})}")
         ranwith = await pg.inner_text(".apx-ranwith")
         print("ran with: hidden before a run:", hidden_before, "| text:", ranwith)
         assert hidden_before and ranwith.startswith("Ran with: Face Fix"), (hidden_before, ranwith)
@@ -102,6 +106,26 @@ async def main():
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexEyeFix',3)}""")
         await pg.evaluate("()=>{window.app.graph._nodes[0].onExecuted({images:[]})}")
         assert await pg.evaluate("document.querySelector('.apx-ranwith').hidden"), "an empty payload must leave the line hidden"
+
+        # Style profiles: the module must load in the browser, and the Canvas card must carry the controls.
+        await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexCanvas',1); window.makeNode('ApexFaceFix',2)}""")
+        await pg.wait_for_timeout(300)
+        style_api = await pg.evaluate("import('/extensions/zz_apex_pipeline/core/style.js').then(m => typeof m.applyStyle === 'function' && typeof m.undoStyle === 'function')")
+        has_seg = await pg.evaluate("document.querySelectorAll('.apx-seg-btn[data-value=\"anime\"], .apx-seg-btn[data-value=\"photo\"]').length > 0")
+        # textContent, not innerText: the Style section starts collapsed, and innerText skips hidden text
+        has_undo = await pg.evaluate("(document.body.textContent||'').includes('Undo style')")
+        print("style card | module:", style_api, "| picker:", has_seg, "| undo:", has_undo)
+        assert style_api, "web/core/style.js must load in the browser"
+        assert has_seg and has_undo, (has_seg, has_undo)
+        applied = await pg.evaluate("""()=>{window.__s = window.__s || null; const n = window.app.graph._nodes;
+          return import('/extensions/zz_apex_pipeline/core/style.js').then(m => { m.applyStyle(n, n[0], 'anime');
+            const face = n.find(x => (x.comfyClass||x.type) === 'ApexFaceFix');
+            const den = face.widgets.find(w => w.name === 'denoise').value;
+            const st = m.styleStatus(n, n[0]); m.undoStyle(n, n[0]);
+            const back = face.widgets.find(w => w.name === 'denoise').value;
+            return [den, back, st.label, st.edited]; })}""")
+        print("style applied in the page: denoise, after undo, label, edited =", applied)
+        assert applied == [0.1, 0.15, "Anime", False], applied
 
         # behaviour checks on the canvas card
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexFaceFix',2)}""")

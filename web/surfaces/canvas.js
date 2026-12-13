@@ -1,5 +1,6 @@
 /* Canvas: prompt, result, size, sampling, style presets and the LoRA stack. */
-import { h, plate, field, button, icon, iconButton, emptyState, segmented } from "../core/dom.js";
+import { h, plate, field, button, icon, iconButton, emptyState, segmented, setSegmented } from "../core/dom.js";
+import { STYLES, CUSTOM, applyStyle, undoStyle, styleStatus, suggestStyle } from "../core/style.js";
 import { getW, setW } from "../core/binding.js";
 import { openLibrary, toast } from "../library.js";
 import { app } from "../../../scripts/app.js";
@@ -8,46 +9,89 @@ import { control, seedControl, pauseToggle, appendSection, fillFields, remembere
 import { addLoraStack } from "./lora.js";
 import { reuseImage } from "./reuse.js";
 
-/* ------------------------------------------------------------------ style presets */
-/* Starting points only (untested on a GPU). The fix stages reuse the same diffusion model + SAM 3, so a "style"
-   is the redraw strength and the short area prompt. Nothing here changes the graph, only widget values. */
-const STYLE_PRESETS = {
-  photo: { label: "Photo", stages: { ApexFaceFix: { area_prompt: "natural look", denoise: 0.15 }, ApexEyeFix: { area_prompt: "", denoise: 0.15 }, ApexHandFix: { area_prompt: "", denoise: 0.3 } } },
-  /* Photo · gentle: same as Photo, but the face and eye redraw starts from much less noise. Reasoning, not measurement:
-     with Canvas's flow shift of 4, a denoise of 0.15 starts near 0.41 on the model's noise scale (shift*d / (1+(shift-1)*d)),
-     and with ~9 detailer steps that leaves about one effective step to rebuild skin and lip texture, which tends to
-     smooth it. 0.08 starts near 0.26. Test it against Photo with the before/after slider. */
-  photo_gentle: { label: "Photo · gentle", stages: { ApexFaceFix: { area_prompt: "natural look", denoise: 0.08 }, ApexEyeFix: { area_prompt: "", denoise: 0.08 }, ApexHandFix: { area_prompt: "", denoise: 0.3 } } },
-  anime: { label: "Anime", stages: { ApexFaceFix: { area_prompt: "clean anime face, consistent line art", denoise: 0.1 }, ApexEyeFix: { area_prompt: "anime eyes, clean highlights", denoise: 0.1 }, ApexHandFix: { area_prompt: "anime hand, clean line art", denoise: 0.25 } } },
-  render3d: { label: "3D render", stages: { ApexFaceFix: { area_prompt: "3d rendered face, smooth shading", denoise: 0.12 }, ApexEyeFix: { area_prompt: "3d rendered eyes", denoise: 0.12 }, ApexHandFix: { area_prompt: "3d rendered hand", denoise: 0.25 } } },
-};
+/* ------------------------------------------------------------------ style profiles */
+/* Table, undo record and the edited check live in web/core/style.js, where dev/test_style.mjs can reach them.
+   Everything here is a convenience over that module: nothing new is serialized. */
+const styleNodes = () => app.graph?._nodes || [];
+const classOf = (n) => n.comfyClass || n.type;
 
-function applyStylePreset(key) {
-  const preset = STYLE_PRESETS[key];
-  if (!preset) return 0;
-  let touched = 0;
-  for (const n of app.graph?._nodes || []) {
-    const values = preset.stages[n.comfyClass || n.type];
-    if (!values) continue;
-    for (const [name, value] of Object.entries(values)) setW(n, name, value);
-    n._apxCtrl?.refresh();
-    touched++;
-  }
-  return touched;
+function checkpointName() {
+  const studio = styleNodes().find((n) => classOf(n) === "ApexStudio");
+  if (!studio) return "";
+  const widget = (studio.widgets || []).find((w) => w.name === "model_file");
+  return String(widget?.value || "");
 }
 
 function addStylePreset(ctrl) {
   const { node } = ctrl;
-  const section = plate("Style preset");
-  const current = node.properties?.apexStyle || "custom";
-  const seg = segmented([...Object.entries(STYLE_PRESETS).map(([value, p]) => ({ value, label: p.label })), { value: "custom", label: "Custom" }], current, (value) => {
-    node.properties = { ...(node.properties || {}), apexStyle: value };
-    const n = applyStylePreset(value);
-    msg.textContent = value === "custom" ? "" : (n ? `Set on ${n} fix card${n === 1 ? "" : "s"}. You can still edit each one.` : "No fix cards in this workflow.");
+  const section = plate("Style");
+  const msg = h("div", { class: "apx-modehint" }, "");
+  const painted = () => styleNodes().forEach((n) => n._apxCtrl?.refresh());
+  const props = () => (node.properties = { ...(node.properties || {}) });
+
+  const seg = segmented([...Object.entries(STYLES).map(([value, p]) => ({ value, label: p.label })),
+    { value: CUSTOM, label: "Custom" }], styleStatus(styleNodes(), node).key, (value) => {
+    if (value === CUSTOM) {
+      props().apexStyle = CUSTOM;
+      msg.textContent = "";
+    } else {
+      const touched = applyStyle(styleNodes(), node, value);
+      msg.textContent = touched
+        ? `Set on ${touched} fix card${touched === 1 ? "" : "s"}. You can still edit each one.`
+        : "No fix cards in this workflow.";
+    }
+    painted();
+    paintChip();
     ctrl.contentChanged();
   }, { title: "Art style" });
-  const msg = h("div", { class: "apx-modehint" }, "");
-  section.body.append(seg, msg);
+
+  /* A guess from the checkpoint name, offered once and never applied on its own. */
+  const chip = h("div", { class: "apx-chiprow", hidden: true });
+  const useChip = button("", () => {
+    const key = chip.dataset.key;
+    if (!key) return;
+    applyStyle(styleNodes(), node, key);
+    setSegmented(seg, key);
+    msg.textContent = `Set from the model name on the fix cards. Change it freely.`;
+    painted();
+    paintChip();
+    ctrl.contentChanged();
+  }, { kind: "ghost", title: "Set this style on the fix cards" });
+  const dropChip = button("Dismiss", () => {
+    props().apexStyleDismissed = checkpointName();
+    paintChip();
+    ctrl.contentChanged();
+  }, { kind: "ghost", title: "Stop suggesting this style for this model" });
+  chip.append(useChip, dropChip);
+
+  function paintChip() {
+    const name = checkpointName();
+    const key = suggestStyle(name);
+    const show = key && key !== styleStatus(styleNodes(), node).key && node.properties?.apexStyleDismissed !== name;
+    chip.hidden = !show;
+    chip.dataset.key = show ? key : "";
+    if (show) useChip.textContent = `Model looks like ${STYLES[key].label} \u00b7 use it`;
+  }
+
+  const undo = button("Undo style", () => {
+    const restored = undoStyle(styleNodes(), node);
+    if (!restored) return;
+    setSegmented(seg, CUSTOM);
+    msg.textContent = `Back to your own values on ${restored} card${restored === 1 ? "" : "s"}.`;
+    painted();
+    paintChip();
+    ctrl.contentChanged();
+  }, { kind: "ghost", iconName: "undo", title: "Put back the values from before the style" });
+
+  /* A reload keeps the style. If a value moved since, say so and leave it alone. */
+  const status = styleStatus(styleNodes(), node);
+  if (status.key !== CUSTOM) {
+    msg.textContent = status.edited
+      ? `${status.label} \u00b7 edited: a value no longer matches the style, so it was not re-applied.`
+      : `${status.label} \u00b7 ${status.touched} fix card${status.touched === 1 ? "" : "s"}.`;
+  }
+  paintChip();
+  section.body.append(seg, chip, msg, undo);
   appendSection(ctrl, section, true, "style");
 }
 
