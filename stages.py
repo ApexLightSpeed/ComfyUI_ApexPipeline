@@ -22,11 +22,14 @@ from comfy_execution.graph_utils import GraphBuilder
 
 from .common import (DETECTOR_PERSON, DETECTOR_SAM3, DETECTORS, PIPE, PO_CLIP, PO_DETAILER_STEPS, PO_MODEL,
                      PO_POSITIVE_PROMPT, PO_SAMPLER, PO_SCHEDULER, PO_SEED, PO_VAE, anypaint_lora, choices,
-                     combo_input, compare_node, info_line, node_defaults, person_mask_available, pipe_image,
-                     require_upstream, unavailable_value, _is_download)
+                     combo_input, compare_node, info_line, installed_models, node_defaults, person_mask_available,
+                     pipe_image, require_upstream, unavailable_value, _is_download)
 from .output import baseline_save
 
 log = logging.getLogger("APEX")
+
+# The optional texture pass: off, which is exactly what 3.3 built. web/core/models.js holds the same string.
+TEXTURE_NONE = "\u2014 none (today) \u2014"
 
 # Defaults mirror Lonecatone's Simple Krea 2 workflow (Face/Eye Detailer + his control panel: feather 12, denoise 0.15)
 PRESETS = {
@@ -85,6 +88,14 @@ def _schema(node_id):
             io.Boolean.Input("keep_baseline", default=False, optional=True, display_name="Keep a baseline",
                              tooltip="Save the picture from before this stage to output/APEX/ab/ so you can compare "
                                      "the two in the APEX Library. Off by default; the file is kept until you delete it."),
+            io.Combo.Input("texture_model", options=[TEXTURE_NONE] + installed_models("upscale_models"),
+                           default=TEXTURE_NONE, optional=True, display_name="Face texture model",
+                           tooltip="Optional. A CNN upscale model adds detail (pores, folds, line weight) to the "
+                                   "area this stage found, at the same size, without redrawing it. Off by default. "
+                                   "Use a model trained for your art style: an anime model adds nothing to a photo."),
+            io.Float.Input("texture_blend", default=0.6, min=0.0, max=1.0, step=0.05, optional=True,
+                           display_name="Texture strength",
+                           tooltip="How much of the texture model's detail is kept. 0 = none, 1 = all of it."),
         ],
         outputs=[PIPE.Output("pipe"), io.Image.Output("image"), io.Mask.Output("mask")],
         enable_expand=True,
@@ -93,7 +104,8 @@ def _schema(node_id):
 
 
 def _mask_path(g, pipe, image, mask, target, area_prompt, padding, inpaint_resolution, seed, steps, face_only):
-    """Paint through LC Krea2 AnyPaint: the only LC node that takes a mask. Returns (pipe, compared, paint)."""
+    """Paint through LC Krea2 AnyPaint: the only LC node that takes a mask. Returns (pipe, paint, lora, before).
+    The compare node is built by the caller, so an optional texture pass can sit between the two pictures."""
     lora = anypaint_lora()
     if not lora:
         raise RuntimeError(
@@ -121,13 +133,27 @@ def _mask_path(g, pipe, image, mask, target, area_prompt, padding, inpaint_resol
                    crop_to_mask=True, padding=padding, inpaint_resolution=inpaint_resolution,
                    boundary_px=32, vlm_reference=True, composite="keep original")
     edited = g.node("LCPipeEdit", pipe=pipe, image=paint.out(0)).out(0)
-    compared = compare_node(g, before, paint.out(0))
-    return edited, compared, paint, lora, before
+    return edited, paint, lora, before
+
+
+def _texture_pass(g, image, mask, model, blend):
+    """Detail from one CNN upscale model, over the mask this stage found, at the same size (LC Skin Upscale).
+
+    Detail band keeps brightness only, so there is no colour shift and no redraw: the picture keeps its structure
+    and gains the texture a diffusion upscaler would have replaced wholesale.
+    """
+    require_upstream("LCSkinUpscale", "UpscaleModelLoader")
+    loader = g.node("UpscaleModelLoader", model_name=str(model))
+    tex = g.node("LCSkinUpscale", image=image, upscale_model=loader.out(0), mode="detail 1x",
+                 blend=float(blend), mask_source="input", mask=mask,
+                 mask_sensitivity=0.55, mask_feather=0.45, tile=512, overlap=32,
+                 transfer="detail band", softness=0.5)
+    return tex.out(0)
 
 
 def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feather, blend, padding,
             inpaint_resolution, denoise, cfg, tone_match, seed, steps, node_id="ApexFaceFix",
-            mask=None, detector=None, keep_baseline=False):
+            mask=None, detector=None, keep_baseline=False, texture_model=None, texture_blend=0.6):
     require_upstream("LCPipeOut", "LCPipeEdit", "LCSmartInpaintPipe", "LCPromptToConditioning",
                      "LCBatchImageComparer")
     if not str(target or "").strip():
@@ -142,15 +168,22 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
     else:
         path = "sam3"
     fell_back = detector == DETECTOR_PERSON and path != "person"
+    texture = "" if not texture_model or texture_model == TEXTURE_NONE else str(texture_model)
 
     if path != "sam3":
         g = GraphBuilder()
-        edited, compared, paint, lora, before = _mask_path(g, pipe, image, mask, target, area_prompt, padding,
-                                                           inpaint_resolution, seed, steps, path == "person")
+        edited, paint, lora, before = _mask_path(g, pipe, image, mask, target, area_prompt, padding,
+                                                 inpaint_resolution, seed, steps, path == "person")
+        result = paint.out(0)
+        if texture:
+            result = _texture_pass(g, result, paint.out(1), texture, texture_blend)
+            edited = g.node("LCPipeEdit", pipe=edited, image=result).out(0)
         if keep_baseline:
             baseline_save(g, before, pipe, node_id, seed)
+        compared = compare_node(g, before, result)
         what = "wired mask" if path == "mask" else "person mask (face)"
-        line = info_line(name, detector=what, AnyPaint=os.path.basename(lora), target=str(target).strip())
+        extra = dict(texture=os.path.basename(texture), blend=texture_blend) if texture else {}
+        line = info_line(name, detector=what, AnyPaint=os.path.basename(lora), target=str(target).strip(), **extra)
         log.info("[APEX] %s", line)
         return io.NodeOutput(edited, compared.out(0), paint.out(1), ui={"apex_info": [line]}, expand=g.finalize())
 
@@ -185,13 +218,18 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
     if keep_baseline:
         baseline_save(g, before, pipe, node_id, seed)
 
-    compared = compare_node(g, before, fixed.out(1))
+    result = fixed.out(1)
+    if texture:
+        result = _texture_pass(g, result, fixed.out(2), texture, texture_blend)
+        out_pipe = g.node("LCPipeEdit", pipe=out_pipe, image=result).out(0)
+    compared = compare_node(g, before, result)
     # What this stage really used, on the card and in the console (ADR-004). A list: execution.py flattens the
     # ui dict's values, so a bare string would arrive one character at a time.
     used = f"SAM 3 {os.path.basename(str(sam3_model))}"
     if fell_back:
         used = f"Person mask · face unavailable ({reason}), used {used}"
-    line = info_line(name, detector=used, target=str(target).strip(), denoise=denoise)
+    extra = dict(texture=os.path.basename(texture), blend=texture_blend) if texture else {}
+    line = info_line(name, detector=used, target=str(target).strip(), denoise=denoise, **extra)
     log.info("[APEX] %s", line)
     return io.NodeOutput(out_pipe, compared.out(0), fixed.out(2), ui={"apex_info": [line]}, expand=g.finalize())
 
@@ -205,10 +243,11 @@ def _make(node_id):
         @classmethod
         def execute(cls, pipe, target, sam3_model, threshold, grow, feather, blend, padding, inpaint_resolution,
                     denoise, cfg, tone_match, seed, steps, image=None, area_prompt="", mask=None, detector=None,
-                    keep_baseline=False):
+                    keep_baseline=False, texture_model=None, texture_blend=0.6):
             return _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feather, blend, padding,
                            inpaint_resolution, denoise, cfg, tone_match, seed, steps, node_id,
-                           mask=mask, detector=detector, keep_baseline=keep_baseline)
+                           mask=mask, detector=detector, keep_baseline=keep_baseline,
+                           texture_model=texture_model, texture_blend=texture_blend)
 
     _Stage.__name__ = node_id
     _Stage.__qualname__ = node_id

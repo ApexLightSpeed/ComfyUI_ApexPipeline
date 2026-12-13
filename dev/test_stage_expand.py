@@ -162,6 +162,17 @@ def _install_fakes():
                                   "latent_image": ("LATENT",), "seed": ("INT",), "steps": ("INT",), "cfg": ("FLOAT",),
                                   "sampler_name": (["euler"], {}), "scheduler": (["simple"], {}),
                                   "denoise": ("FLOAT",)}}, ("LATENT",)),
+        # the optional texture pass: one CNN model over the mask the stage found, at the same size
+        "LCSkinUpscale": ({"required": {"image": ("IMAGE",), "upscale_model": ("UPSCALE_MODEL",),
+                                       "mode": (["detail 1x", "scale"], {"default": "detail 1x"}),
+                                       "blend": ("FLOAT", {"default": 0.75}),
+                                       "mask_source": (["input", "chroma", "input+chroma"], {"default": "input+chroma"}),
+                                       "mask_sensitivity": ("FLOAT", {"default": 0.55}),
+                                       "mask_feather": ("FLOAT", {"default": 0.45}), "tile": ("INT", {"default": 512}),
+                                       "overlap": ("INT", {"default": 32}),
+                                       "transfer": (["detail band", "full paste"], {"default": "detail band"}),
+                                       "softness": ("FLOAT", {"default": 0.5})},
+                           "optional": {"mask": ("MASK",), "protect_mask": ("MASK",)}}, ("image", "skin_mask")),
         "LCKrea2AnyPaint": ({"required": {
             "model": ("MODEL",), "clip": ("CLIP",), "vae": ("VAE",), "image": ("IMAGE",), "mask": ("MASK",),
             "prompt": ("STRING",), "lora": (["Other/style_lora.safetensors",
@@ -225,13 +236,15 @@ def snapshot(nodes):
 def fix_out(node_id="ApexFaceFix", **overrides):
     preset = dict(target="Face", area_prompt="", sam3_model="sam3.1_multiplex_fp16.safetensors", threshold=0.5,
                   grow=4.0, feather=12.0, blend=0.95, padding=120, inpaint_resolution=1024, denoise=0.15,
-                  cfg=1.0, tone_match=True, seed=1, steps=0, mask=None, detector=None, keep_baseline=False)
+                  cfg=1.0, tone_match=True, seed=1, steps=0, mask=None, detector=None, keep_baseline=False,
+                  texture_model=None, texture_blend=0.6)
     preset.update(overrides)
     return stages._expand(EXTERNAL, None, preset["target"], preset["area_prompt"], preset["sam3_model"],
                           preset["threshold"], preset["grow"], preset["feather"], preset["blend"],
                           preset["padding"], preset["inpaint_resolution"], preset["denoise"], preset["cfg"],
                           preset["tone_match"], preset["seed"], preset["steps"], node_id,
-                          mask=preset["mask"], detector=preset["detector"], keep_baseline=preset["keep_baseline"])
+                          mask=preset["mask"], detector=preset["detector"], keep_baseline=preset["keep_baseline"],
+                          texture_model=preset["texture_model"], texture_blend=preset["texture_blend"])
 
 
 @contextlib.contextmanager
@@ -527,6 +540,80 @@ def test_person_mask_available_boxes_the_face_and_paints_through_it():
     assert out.ui["apex_info"][0].startswith("Face Fix · detector person mask (face) · AnyPaint"), out.ui
 
 
+# ------------------------------------------------------------------------------------------
+# the optional texture pass (3.4): detail from a CNN model, over the mask the stage found
+# ------------------------------------------------------------------------------------------
+def test_texture_is_off_by_default():
+    classes = [n["class_type"] for n in snapshot(fix_out().expand)]
+    assert "LCSkinUpscale" not in classes and "UpscaleModelLoader" not in classes, classes
+
+
+def test_texture_adds_the_skin_upscale_pass_after_the_redraw():
+    graph = snapshot(fix_out(texture_model=MODEL, texture_blend=0.4).expand)
+    classes = [n["class_type"] for n in graph]
+    assert classes == ["LCPipeOut", "LCPipeOut", "LCPipeEdit", "LCSmartInpaintPipe", "LCPipeEdit",
+                       "UpscaleModelLoader", "LCSkinUpscale", "LCPipeEdit", "LCBatchImageComparer"], classes
+    loader, tex, edit, compared = graph[5], graph[6], graph[7], graph[8]
+    assert loader["inputs"] == {"model_name": MODEL}, loader
+    assert tex["inputs"] == {"image": "@n3:1", "upscale_model": "@n5:0", "mode": "detail 1x", "blend": 0.4,
+                             "mask_source": "input", "mask": "@n3:2", "mask_sensitivity": 0.55,
+                             "mask_feather": 0.45, "tile": 512, "overlap": 32, "transfer": "detail band",
+                             "softness": 0.5}, tex["inputs"]
+    assert edit["inputs"] == {"pipe": "@n4:0", "image": "@n6:0"}, edit          # the pipe carries the textured picture
+    assert compared["inputs"] == {"image_a": "@n6:0", "image_b": "@n1:7"}, compared
+
+
+def test_texture_works_on_the_mask_path():
+    graph = snapshot(fix_out(mask="<wired mask>", texture_model=MODEL).expand)
+    assert [n["class_type"] for n in graph] == ["LCPipeOut", "LCPipeOut", "LCKrea2AnyPaint", "LCPipeEdit",
+                                                "UpscaleModelLoader", "LCSkinUpscale", "LCPipeEdit",
+                                                "LCBatchImageComparer"], graph
+    assert graph[5]["inputs"]["image"] == "@n2:0" and graph[5]["inputs"]["mask"] == "@n2:1", graph[5]["inputs"]
+    assert graph[6]["inputs"] == {"pipe": "@n3:0", "image": "@n5:0"}, graph[6]
+
+
+def test_texture_is_reported_only_when_it_runs():
+    assert "texture" not in fix_out().ui["apex_info"][0]
+    line = fix_out(texture_model=MODEL, texture_blend=0.4).ui["apex_info"][0]
+    assert line.endswith(f"texture {MODEL} \u00b7 blend 0.4"), line
+
+
+def test_texture_can_be_switched_off_with_the_sentinel():
+    classes = [n["class_type"] for n in snapshot(fix_out(texture_model=stages.TEXTURE_NONE).expand)]
+    assert "LCSkinUpscale" not in classes, classes
+
+
+def test_a_missing_skin_upscale_node_stops_with_one_error():
+    registry = sys.modules["nodes"].NODE_CLASS_MAPPINGS
+    saved = registry.pop("LCSkinUpscale")
+    try:
+        try:
+            fix_out(texture_model=MODEL)
+        except RuntimeError as error:
+            message = str(error)
+        else:
+            raise AssertionError("the texture pass must stop when LC Skin Upscale is not installed")
+    finally:
+        registry["LCSkinUpscale"] = saved
+    assert "LCSkinUpscale" in message, message
+
+
+def test_the_fix_cards_append_the_texture_inputs():
+    inputs = stages.ApexFaceFix.define_schema().inputs
+    assert [p.id for p in inputs][-2:] == ["texture_model", "texture_blend"], [p.id for p in inputs]
+    model = inputs[-2].kw
+    assert model["default"] == stages.TEXTURE_NONE, model
+    assert model["options"] == [stages.TEXTURE_NONE, "RealESRGAN_x4plus.pth", MODEL], model["options"]
+    assert all(p.optional for p in inputs[-2:]), "new inputs must be optional so an old workflow still loads"
+
+
+def test_texture_does_not_change_the_path_or_the_region_source():
+    with person_mask_models(downloads=False):
+        out = fix_out(detector=common.DETECTOR_PERSON, texture_model=MODEL)
+    assert "LCKrea2AnyPaint" in [n["class_type"] for n in snapshot(out.expand)]
+    assert out.ui["apex_info"][0].startswith("Face Fix · detector person mask (face)"), out.ui
+
+
 def test_upscale_reports_the_model_and_the_scale():
     ui = upscale.ApexUpscale.execute(EXTERNAL, "2x", 42, "wavelet", 512, 512).ui
     assert ui["apex_info"][0] == "Upscale · model LC VOSR2 · scale 2x · color wavelet", ui
@@ -592,6 +679,14 @@ TESTS = [
     test_a_missing_anypaint_lora_stops_before_the_graph,
     test_person_mask_unavailable_takes_the_sam3_path_and_says_so,
     test_person_mask_available_boxes_the_face_and_paints_through_it,
+    test_texture_is_off_by_default,
+    test_texture_adds_the_skin_upscale_pass_after_the_redraw,
+    test_texture_works_on_the_mask_path,
+    test_texture_is_reported_only_when_it_runs,
+    test_texture_can_be_switched_off_with_the_sentinel,
+    test_a_missing_skin_upscale_node_stops_with_one_error,
+    test_the_fix_cards_append_the_texture_inputs,
+    test_texture_does_not_change_the_path_or_the_region_source,
     test_upscale_appends_its_inputs_and_hides_the_placeholder_file,
     test_model_file_options_drops_anything_that_is_not_a_model,
     test_a_chosen_model_upscales_with_the_loader,

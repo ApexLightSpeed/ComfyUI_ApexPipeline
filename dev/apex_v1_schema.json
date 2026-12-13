@@ -903,10 +903,33 @@
       "default": false,
       "label_on": "enabled",
       "label_off": "disabled",
-      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
-     }
-    ]
-   }
+             "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
+      }
+     ],
+     "texture_model": [
+      "COMBO",
+      {
+       "default": "\u2014 none (today) \u2014",
+       "multiselect": false,
+       "options": [
+        "\u2014 none (today) \u2014",
+        "RealESRGAN_x4plus.pth",
+        "RealESRGAN_x4plus_anime_6B.pth"
+       ],
+       "tooltip": "Optional. A CNN upscale model adds detail (pores, folds, line weight) to the area this stage found, at the same size, without redrawing it. Off by default. Use a model trained for your art style: an anime model adds nothing to a photo."
+      }
+     ],
+     "texture_blend": [
+      "FLOAT",
+      {
+       "default": 0.6,
+       "min": 0.0,
+       "max": 1.0,
+       "step": 0.05,
+       "tooltip": "How much of the texture model's detail is kept. 0 = none, 1 = all of it."
+      }
+     ]
+    }
   },
   "output": [
    "LC_PIPE",
@@ -1086,10 +1109,33 @@
       "default": false,
       "label_on": "enabled",
       "label_off": "disabled",
-      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
-     }
-    ]
-   }
+             "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
+      }
+     ],
+     "texture_model": [
+      "COMBO",
+      {
+       "default": "\u2014 none (today) \u2014",
+       "multiselect": false,
+       "options": [
+        "\u2014 none (today) \u2014",
+        "RealESRGAN_x4plus.pth",
+        "RealESRGAN_x4plus_anime_6B.pth"
+       ],
+       "tooltip": "Optional. A CNN upscale model adds detail (pores, folds, line weight) to the area this stage found, at the same size, without redrawing it. Off by default. Use a model trained for your art style: an anime model adds nothing to a photo."
+      }
+     ],
+     "texture_blend": [
+      "FLOAT",
+      {
+       "default": 0.6,
+       "min": 0.0,
+       "max": 1.0,
+       "step": 0.05,
+       "tooltip": "How much of the texture model's detail is kept. 0 = none, 1 = all of it."
+      }
+     ]
+    }
   },
   "output": [
    "LC_PIPE",
@@ -1269,10 +1315,33 @@
       "default": false,
       "label_on": "enabled",
       "label_off": "disabled",
-      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
-     }
-    ]
-   }
+             "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
+      }
+     ],
+     "texture_model": [
+      "COMBO",
+      {
+       "default": "\u2014 none (today) \u2014",
+       "multiselect": false,
+       "options": [
+        "\u2014 none (today) \u2014",
+        "RealESRGAN_x4plus.pth",
+        "RealESRGAN_x4plus_anime_6B.pth"
+       ],
+       "tooltip": "Optional. A CNN upscale model adds detail (pores, folds, line weight) to the area this stage found, at the same size, without redrawing it. Off by default. Use a model trained for your art style: an anime model adds nothing to a photo."
+      }
+     ],
+     "texture_blend": [
+      "FLOAT",
+      {
+       "default": 0.6,
+       "min": 0.0,
+       "max": 1.0,
+       "step": 0.05,
+       "tooltip": "How much of the texture model's detail is kept. 0 = none, 1 = all of it."
+      }
+     ]
+    }
   },
   "output": [
    "LC_PIPE",
@@ -1452,10 +1521,33 @@
       "default": false,
       "label_on": "enabled",
       "label_off": "disabled",
-      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
-     }
-    ]
-   }
+             "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
+      }
+     ],
+     "texture_model": [
+      "COMBO",
+      {
+       "default": "\u2014 none (today) \u2014",
+       "multiselect": false,
+       "options": [
+        "\u2014 none (today) \u2014",
+        "RealESRGAN_x4plus.pth",
+        "RealESRGAN_x4plus_anime_6B.pth"
+       ],
+       "tooltip": "Optional. A CNN upscale model adds detail (pores, folds, line weight) to the area this stage found, at the same size, without redrawing it. Off by default. Use a model trained for your art style: an anime model adds nothing to a photo."
+      }
+     ],
+     "texture_blend": [
+      "FLOAT",
+      {
+       "default": 0.6,
+       "min": 0.0,
+       "max": 1.0,
+       "step": 0.05,
+       "tooltip": "How much of the texture model's detail is kept. 0 = none, 1 = all of it."
+      }
+     ]
+    }
   },
   "output": [
    "LC_PIPE",
