@@ -60,7 +60,7 @@ class ApexUpscale(io.ComfyNode):
         require_upstream("LCVOSRUpscalePipe", "LCPipeOut", "LCBatchImageComparer")
         model = "" if not upscale_model or upscale_model == SENTINEL else str(upscale_model)
         if model:
-            require_upstream("UpscaleModelLoader", "ImageUpscaleWithModel")
+            require_upstream("UpscaleModelLoader", "ImageUpscaleWithModel", "LCPipeEdit")
         g = GraphBuilder()
         denoise = float(refine_denoise or 0.0)
         # The pipe is unpacked only when something needs it: the picture, the refine pass, or the protect mask.
@@ -90,6 +90,11 @@ class ApexUpscale(io.ComfyNode):
                              cfg=unpacked.out(PO_CFG), sampler_name=unpacked.out(PO_SAMPLER),
                              scheduler=unpacked.out(PO_SCHEDULER), denoise=denoise)
             final = g.node("VAEDecode", samples=sampled.out(0), vae=unpacked.out(PO_VAE)).out(0)
+
+        if model:
+            # VOSR2 hands back a pipe that already holds the upscaled picture; the model path must do the same, or
+            # a stage after Upscale would keep working on the small picture.
+            out_pipe = g.node("LCPipeEdit", pipe=pipe, image=final).out(0)
 
         compared = compare_node(g, before, final)
         fields = {"model": os.path.basename(model) if model else "LC VOSR2"}

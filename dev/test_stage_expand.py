@@ -397,6 +397,17 @@ def test_a_chosen_model_upscales_with_the_loader():
     assert graph["LCBatchImageComparer"] == {"image_a": "@n2:0", "image_b": "@n0:7"}
 
 
+def test_a_chosen_model_puts_the_upscaled_picture_back_in_the_pipe():
+    # A stage after Upscale reads the pipe, so the model path must edit it too. Otherwise the next stage would
+    # work on the small picture the upscale replaced.
+    out = upscale.ApexUpscale.execute(EXTERNAL, "2x", 42, "wavelet", 512, 512, upscale_model=MODEL)
+    graph = snapshot(out.expand)
+    assert [n["class_type"] for n in graph] == ["LCPipeOut", "UpscaleModelLoader", "ImageUpscaleWithModel",
+                                               "LCPipeEdit", "LCBatchImageComparer"], graph
+    assert graph[3]["inputs"] == {"pipe": EXTERNAL, "image": "@n2:0"}, graph[3]
+    assert repr(out.result[0]) == "@n3:0", out.result
+
+
 def test_refine_adds_one_sampler_fed_by_the_pipe():
     graph = upscale_of(upscale_model=MODEL, preserve="refine", refine_denoise=0.2)
     assert graph["VAEEncode"] == {"pixels": "@n2:0", "vae": "@n0:3"}
@@ -410,6 +421,25 @@ def test_refine_adds_one_sampler_fed_by_the_pipe():
 def test_refine_with_zero_denoise_adds_no_pass_at_all():
     graph = upscale_of(upscale_model=MODEL, preserve="refine", refine_denoise=0.0)
     assert "KSampler" not in graph and "VAEEncode" not in graph, sorted(graph)
+
+
+def js_string(relative, declaration):
+    """The string a JS module assigns to one constant. \u2014 escapes are decoded, so it compares with Python."""
+    text = (ROOT / relative).read_text(encoding="utf-8")
+    line = next(l for l in text.splitlines() if l.startswith(declaration))
+    raw = line.split("=", 1)[1].strip().rstrip(";").strip()
+    return raw.strip('"').encode().decode("unicode_escape")
+
+
+def test_the_js_sentinel_is_the_string_stages_py_treats_as_off():
+    # web/core/models.js writes NO_MODEL into texture_model when a style has nothing to pick. stages.py must
+    # read that exact string as "off"; if the two ever drift, the sentinel becomes a model file name and the run fails.
+    assert js_string("web/core/models.js", "export const NO_MODEL") == stages.TEXTURE_NONE
+
+
+def test_the_js_preserve_values_are_the_ones_upscale_py_reads():
+    # The style writes this into the Preserve texture widget; one changed word and the refine pass never runs.
+    assert js_string("web/core/style.js", "const PRESERVE_NONE") == upscale.PRESERVE_NONE
 
 
 def test_the_chosen_model_is_reported_instead_of_lc_vosr2():
@@ -690,9 +720,12 @@ TESTS = [
     test_upscale_appends_its_inputs_and_hides_the_placeholder_file,
     test_model_file_options_drops_anything_that_is_not_a_model,
     test_a_chosen_model_upscales_with_the_loader,
+    test_a_chosen_model_puts_the_upscaled_picture_back_in_the_pipe,
     test_refine_adds_one_sampler_fed_by_the_pipe,
     test_refine_with_zero_denoise_adds_no_pass_at_all,
     test_the_chosen_model_is_reported_instead_of_lc_vosr2,
+    test_the_js_sentinel_is_the_string_stages_py_treats_as_off,
+    test_the_js_preserve_values_are_the_ones_upscale_py_reads,
     test_the_card_fixture_matches_the_live_inputs,
     test_input_order_is_append_only,
 ]

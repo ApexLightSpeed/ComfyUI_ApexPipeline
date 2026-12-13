@@ -34,6 +34,8 @@ Both need the upscaler model's **native factor**, and no node reports it. Guessi
 
 ## Consequences
 
+- A chosen model writes its picture back into the pipe (`LCPipeEdit`) before the comparer, so a stage placed after
+  Upscale sees the new size, exactly as LC VOSR2 already did. Test: `test_a_chosen_model_puts_the_upscaled_picture_back_in_the_pipe`.
 - One more opt-in path to test, no new dependency: all nodes are core ComfyUI.
 - The refine pass can shift colour; it is off by default and the A/B matrix has a colour column.
 - Lanco's `LC Skin Upscale` (mask + protect mask + feathered paste-back) is the natural next step for texture work, but it needs a matte to be useful; deferred.

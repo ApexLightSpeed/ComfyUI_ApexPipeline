@@ -58,6 +58,8 @@ async def main():
     app.router.add_get("/scripts/app.js", await stub(ROOT / "dev/harness/stub_app.js"))
     app.router.add_get("/scripts/api.js", await stub(ROOT / "dev/harness/stub_api.js"))
     app.router.add_get("/models/loras", lambda r: web.json_response(["Krea 2/Utilities/krea2_anypaint_rank32.safetensors", "styles/film_grain.safetensors", "detail_tweaker.safetensors"]))
+    # lora_info.py owns this route in ComfyUI; the page loads the LoRA stack, so answer it here too (no 404 noise)
+    app.router.add_get("/apex/loras/info", lambda r: web.json_response({"items": {}, "job": {}, "installed": []}))
     app.router.add_get("/harness/page.html", lambda r: web.FileResponse(ROOT / "dev/harness/page.html"))
     app.router.add_get("/harness/apex_v1_schema.json", lambda r: web.FileResponse(ROOT / "dev/apex_v1_schema.json"))
     runner = web.AppRunner(app); await runner.setup(); site = web.TCPSite(runner, "127.0.0.1", 8199); await site.start()
