@@ -2,6 +2,9 @@
 import { h, plate, button, iconButton } from "../core/dom.js";
 import { setW } from "../core/binding.js";
 import { createCompare } from "../core/compare.js";
+import { styleStatus, missingText } from "../core/style.js";
+import { civitaiUpscalersUrl } from "../core/modelhint.js";
+import { app } from "../../../scripts/app.js";
 import { seedControl, pauseToggle, addSections, remembered, remember, firstImage, abs, freezeCanvas, queueTo } from "./controls.js";
 
 /* ------------------------------------------------------------------ stage / edit cards */
@@ -26,6 +29,27 @@ export function buildStage(ctrl, spec) {
     pauseToggle(ctrl, refreshers)));
   ctrl.body.append(flow.root);
   addSections(ctrl, spec, refreshers);
+
+  // A style that names an upscale model nobody has installed says so here, with a link. Never a silent fallback.
+  const missingMsg = h("span", {});
+  const missingHint = h("a", { class: "apx-hintlink", href: "#", target: "_blank", rel: "noopener noreferrer",
+    title: "Opens civitai.com in a new tab. APEX sends nothing and downloads nothing." }, "Find it on Civitai");
+  missingHint.addEventListener("click", (event) => {
+    event.preventDefault();
+    window.open(civitaiUpscalersUrl(missingHint.dataset.model || ""), "_blank", "noopener,noreferrer");
+  });
+  const missing = h("div", { class: "apx-modehint apx-missingmodel", hidden: true }, missingMsg, " ", missingHint);
+  const paintMissing = () => {
+    const nodes = app.graph?._nodes || [];
+    const canvas = nodes.find((n) => (n.comfyClass || n.type) === "ApexCanvas");
+    const text = canvas ? missingText(styleStatus(nodes, canvas)) : "";
+    missingMsg.textContent = text;
+    missingHint.dataset.model = text.split(" wants ")[1]?.replace(/^([^.]*\.[a-z0-9]+).*$/i, "$1") || "";
+    missing.hidden = !text;
+  };
+  ctrl.body.append(missing);
+  refreshers.push(paintMissing);
+  paintMissing();
 
   const showLast = () => {
     const last = remembered(ctrl);

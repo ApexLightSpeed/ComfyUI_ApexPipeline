@@ -188,6 +188,22 @@ The stage buttons keep your current picture on their own, because they lock Canv
 </details>
 
 <details>
+<summary><b>New in 3.4: a model for each art style</b></summary>
+
+<br>
+
+Two new optional inputs on the fix cards. Left alone, you get exactly the 3.3 graph.
+
+- **Why the upscaler changed your art.** LC VOSR2 is a diffusion upscaler: it re-samples the whole picture, so it rewrites skin, cloth and line texture. A CNN upscale model rebuilds the picture instead and keeps the style it was trained on. That is why an anime picture needs an anime model and a 3D render needs a clean one. `docs/models/README.md` lists the files and where each one goes.
+- **A style now picks the upscaler.** Choosing Anime, Photo, Painterly or 3D render also sets `Upscale model` and `Preserve texture` to the file that suits it, if that file is installed. Nothing is downloaded. When the file is not installed the style leaves `— LC VOSR2 (today) —` and the fix card says, for example, *Anime wants 4x-AnimeSharp.pth. Not installed.* with a search link. Undo restores your own upscaler too.
+- **A texture pass that does not redraw.** `Face texture model` on a fix card adds detail (pores, folds, line weight) to the area that stage found, at the same size, through LC Skin Upscale. It keeps brightness only, so there is no colour shift and the shape does not move. Off by default; `Texture strength` sets how much is kept.
+- **"Ran with" names the texture model too**, when the pass runs.
+
+Nothing here has been run on a GPU by the author of this change. Every cell it would fill is blank in `docs/testing/style-ab-matrix.md`.
+
+</details>
+
+<details>
 <summary><b>New in 3.3: style-aware fix and upscale</b></summary>
 
 <br>

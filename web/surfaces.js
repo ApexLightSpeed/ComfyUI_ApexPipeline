@@ -20,7 +20,8 @@ const AP_MAIN = ["lora", "lora_strength", "steps", "sampler_name", "scheduler"];
 const AP_ADV = ["crop_to_mask", "padding", "inpaint_resolution", "boundary_px", "vlm_reference", "composite"];
 const L_FIX = { target: "What to find", area_prompt: "Area prompt (optional)", sam3_model: "SAM 3 model", threshold: "Threshold", denoise: "Denoise",
   blend: "Blend", feather: "Feather", grow: "Mask growth", padding: "Context padding", inpaint_resolution: "Redraw size", cfg: "Guidance",
-  steps: "Steps (0 = from Canvas)", tone_match: "Tone match", detector: "Detector", keep_baseline: "Keep a baseline" };
+  steps: "Steps (0 = from Canvas)", tone_match: "Tone match", detector: "Detector", keep_baseline: "Keep a baseline",
+  texture_model: "Face texture model", texture_blend: "Texture strength" };
 const FIX_SECTIONS = [
   // The two short fields share the first row; the area prompt and the SAM 3 file take a full row each,
   // so no cell is left empty beside a tall box. The detector sits with the target it replaces; a wired mask
@@ -28,6 +29,8 @@ const FIX_SECTIONS = [
   ["Target", "by word, or a person mask; a wired mask overrides both", ["target", "threshold", "detector", "area_prompt", "sam3_model"], { span: ["area_prompt", "sam3_model"] }],
   // Five numbers: three columns keep the section to two short rows.
   ["Redraw", "low = subtle, high = bigger change", ["denoise", "blend", "feather", "grow", "padding"], { columns: 3 }],
+  // A texture model adds detail to the area this stage found at the same size; off by default.
+  ["Texture", "detail only: same size, no redraw", ["texture_model", "texture_blend"], { collapsed: true, span: ["texture_model"] }],
   ["Advanced", "", ["inpaint_resolution", "cfg", "steps", "tone_match", "keep_baseline"], { collapsed: true }],
 ];
 
@@ -74,7 +77,8 @@ const SURFACE = {
       ["Edge treatment", "", ["refine", "edge_erode", "edge_dilate", "black_point", "white_point", "max_megapixels", "preview_view"], true]],
     labels: { prompt: "Describe what to mask", engine: "Engine", sam3_model: "SAM 3 model", sam3_threshold: "Threshold", max_objects: "Max regions", refine: "Edge refinement", edge_erode: "Erode", edge_dilate: "Dilate", black_point: "Black point", white_point: "White point", max_megapixels: "Max megapixels", preview_view: "Preview" } },
   ApexUpscale: { kind: "edit", width: 520, minHeight: 640, art: "./art/apex-flow-archive.jpg", seed: "seed",
-    sections: [["Resolution", "protects redrawn faces, eyes and hands", ["upscale_by", "color_alignment", "upscale_model"], { span: ["upscale_model"] }],
+    // LC VOSR2 repaints the whole picture; a CNN model from your models folder rebuilds it and keeps the art style.
+    sections: [["Resolution", "VOSR2 repaints; a model file rebuilds and keeps your style", ["upscale_by", "color_alignment", "upscale_model"], { span: ["upscale_model"] }],
       ["Texture", "optional second pass", ["preserve", "refine_denoise"]],
       ["Tiling", "", ["tile_size", "vae_tile_size"], true]],
     labels: { upscale_by: "Scale", color_alignment: "Color alignment", tile_size: "Image tile", vae_tile_size: "VAE tile",

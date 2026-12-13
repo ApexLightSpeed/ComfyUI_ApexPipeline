@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.0
+
+A model-per-style release. Two new inputs on the fix cards are optional and come last, so a saved workflow loads and runs exactly as before.
+
+- **A style picks the upscaler.** Each style profile now names an upscale model by pattern: Anime wants `4x-AnimeSharp.pth`, Photo and 3D render want `4x-UltraSharpV2.pth`, Painterly wants `4x_foolhardy_Remacri.pth`. APEX picks the first one installed, writes it to `Upscale model` and sets `Preserve texture` with it. Nothing is fetched: `docs/models/README.md` lists the files, licences and reasons.
+- **A missing model is never silent.** With no matching file installed the style leaves `— LC VOSR2 (today) —` and the fix card says *Anime wants 4x-AnimeSharp.pth. Not installed.* with the existing Civitai search link. Undo style restores your own upscaler.
+- **A texture pass without a redraw.** New optional `texture_model` and `texture_blend` on the four fix stages run LC Skin Upscale over the mask the stage found: detail band only, same size, no colour shift. Off by default, and absent from the graph when off. Both region paths (SAM 3 / person mask, and a wired mask) support it.
+- **"Ran with" gains the texture model and its strength** when the pass runs. `dev/test_stage_expand.py` pins the new node order and every argument name.
+- **Nothing here is a quality claim.** No GPU run was made while building this. The A/B matrix stays blank.
+
 ## 3.3.0
 
 A style-aware release. Every new input is optional and comes last, so a saved workflow loads and runs exactly as before.

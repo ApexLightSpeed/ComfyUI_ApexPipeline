@@ -168,6 +168,25 @@ async def main():
         print("style applied in the page: denoise, after undo, label, edited =", applied)
         assert applied == [0.1, 0.15, "Anime", False], applied
 
+        # 3.4: a style also chooses the upscaler, and the texture pass stays off by default.
+        await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0;
+          window.makeNode('ApexCanvas',1); window.makeNode('ApexFaceFix',2); window.makeNode('ApexUpscale',6)}""")
+        await pg.evaluate("()=>document.querySelectorAll('details.apx-disclosure').forEach(d=>{d.open=true})")
+        await pg.wait_for_timeout(300)
+        picked = await pg.evaluate("""()=>{const n=window.app.graph._nodes;
+          return import('/extensions/zz_apex_pipeline/core/style.js').then(m => { m.applyStyle(n, n[0], 'anime');
+            const up = n.find(x => (x.comfyClass||x.type) === 'ApexUpscale');
+            const face = n.find(x => (x.comfyClass||x.type) === 'ApexFaceFix');
+            const get = (node, name) => node.widgets.find(w => w.name === name).value;
+            return [get(up, 'upscale_model'), get(up, 'preserve'), get(face, 'texture_model')]; })}""")
+        print("style upscaler:", picked)
+        assert picked == ["RealESRGAN_x4plus_anime_6B.pth", "none (today)", "\u2014 none (today) \u2014"], picked
+        tex_shown = await pg.evaluate("(document.body.textContent||'').includes('Face texture model')")
+        tex_off = await pg.evaluate("window.app.graph._nodes.find(n=>(n.comfyClass||n.type)==='ApexFaceFix').widgets.find(w=>w.name==='texture_model').value")
+        missing_hidden = await pg.evaluate("document.querySelector('.apx-missingmodel')?.hidden ?? true")
+        print("texture control | shown:", tex_shown, "| default:", tex_off, "| missing line hidden:", missing_hidden)
+        assert tex_shown and tex_off == "\u2014 none (today) \u2014" and missing_hidden, (tex_shown, tex_off, missing_hidden)
+
         # behaviour checks on the canvas card
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexFaceFix',2)}""")
         await pg.wait_for_timeout(300)

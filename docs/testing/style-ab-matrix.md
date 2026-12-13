@@ -41,6 +41,19 @@ Rules for a useful run:
 | Cartoon / 3D render | old | LC VOSR2 | none | 2x | | | | |
 | Cartoon / 3D render | new | | | | | | | |
 
+## B2. The texture pass (off by default)
+
+Run each row twice with the same seed: once with `Face texture model` on `— none (today) —`, once with a model.
+A style applies a model but never turns this pass on, so it is always your choice.
+
+| Style | Texture model | Strength | Face fix on | Texture added? | Colour shifted? | Rating (1-5) |
+|---|---|---|---|---|---|---|
+| Photoreal | `4x-UltraSharpV2.pth` | 0.6 | | | | |
+| Photoreal | `4xFaceUpSharpDAT.pth` | 0.6 | | | | |
+| Anime / illustration | `4x-AnimeSharp.pth` | 0.6 | | | | |
+| 3D render | `4x-UltraSharpV2.pth` | 0.4 | | | | |
+| Painterly | `4x_foolhardy_Remacri.pth` | 0.4 | | | | |
+
 Models installed at the time of writing (read from `Comfy-Desktop/ComfyUI-Installs/ApexComfyUI/ComfyUI/models`): `upscale_models/RealESRGAN_x4plus.pth`, `upscale_models/RealESRGAN_x4plus_anime_6B.pth`. Fill the "new" rows only with files that exist on your machine.
 
 ## C. Regression: defaults must not move
@@ -72,3 +85,6 @@ Models installed at the time of writing (read from `Comfy-Desktop/ComfyUI-Instal
 | 11 | Turn on `Keep a baseline` on Face Fix, run it | `output/APEX/ab/ApexFaceFix_<seed>.png` exists and carries the prompt | |
 | 12 | Library → **Compare…** on one picture, then open another | both pictures show with the divider; Clear compare removes it | |
 | 13 | Upscale → **Find it on Civitai** | a browser tab opens on civitai.com, filtered to upscalers; no download starts in ComfyUI | |
+| 14 | Canvas → apply **Anime**, with only `RealESRGAN_x4plus*.pth` installed | `Upscale model` becomes `RealESRGAN_x4plus_anime_6B.pth`; `Preserve texture` becomes `none`; **Undo style** puts your own upscaler back | |
+| 15 | Canvas → apply **Anime** with no anime model installed | `Upscale model` stays `— LC VOSR2 (today) —`; the fix card says *Anime wants 4x-AnimeSharp.pth. Not installed.* with a link; nothing downloads | |
+| 16 | Face Fix with `Face texture model` set, then the same run with it off | "Ran with" names the texture model in the first run only; the skin gains detail and the colour does not shift | |
