@@ -33,15 +33,12 @@ check("a real file is a model", M.isModelFile("4x-UltraSharp.pth"), true);
 check("the none entry is named", M.NO_MODEL.includes("none"), true);
 
 // every style that names a model has an entry in the table the card reads
-const roles = new Set();
-for (const style of Object.values(S.STYLES)) {
-  if (style.upscaler?.role) roles.add(style.upscaler.role);
-  if (style.texture?.role) roles.add(style.texture.role);
-}
+const roles = new Set(Object.values(S.STYLES).map((s) => s.upscaler?.role).filter(Boolean));
 check("every style role has a file in the table", [...roles].filter((r) => !M.ROLE_FILES[r]), []);
-check("the table names a file for every role", Object.values(M.ROLE_FILES).every((r) => /\.(pth|safetensors)$/.test(r.file)), true);
+check("the table names a model file for every role", Object.values(M.ROLE_FILES).every((f) => /\.(pth|safetensors)$/.test(f)), true);
 check("an anime style asks for an anime model", S.STYLES.anime.upscaler.role, "anime");
-check("every profile keeps the texture pass off", Object.values(S.STYLES).every((s) => s.texture.patterns.length === 0), true);
+check("every profile names at least one pattern", Object.values(S.STYLES).every((s) => s.upscaler?.patterns?.length > 0), true);
+check("no role in the table is left over", Object.keys(M.ROLE_FILES).filter((r) => !roles.has(r)), []);
 
 if (failed) { console.log(`${failed} FAILED`); process.exit(1); }
 console.log("models: a style picks an installed file and never invents one");

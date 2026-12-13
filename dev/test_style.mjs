@@ -41,7 +41,6 @@ const upNode = (nodes) => nodes.find((n) => n.comfyClass === "ApexUpscale");
   check("status after apply is not edited", S.styleStatus(nodes, c).edited, false);
   check("status reports the label", S.styleStatus(nodes, c).label, "Anime");
   check("nothing is missing for anime here", S.styleStatus(nodes, c).missing, []);
-  check("the texture pass stays off", val(nodes[0], "texture_model"), M.NO_MODEL);
 }
 
 // a photo profile asks for a refine pass and a photo model
@@ -59,9 +58,22 @@ const upNode = (nodes) => nodes.find((n) => n.comfyClass === "ApexUpscale");
   const status = S.styleStatus(nodes, c);
   check("no match leaves today's upscaler", val(upNode(nodes), "upscale_model"), M.NO_MODEL);
   check("the missing role is reported", status.missing, ["anime"]);
-  check("the card can say which file it wants", S.missingText(status), "Anime wants 4x-AnimeSharp.pth. Not installed.");
+  check("the card can say which file it wants", S.missingNote(status),
+    { text: "Anime wants 4x-AnimeSharp.pth. Not installed.", file: "4x-AnimeSharp.pth" });
   check("the fix cards are still set", val(nodes[0], "denoise"), 0.1);
-  check("a style with everything installed says nothing", S.missingText({ label: "Anime", missing: [] }), "");
+  check("a style with everything installed says nothing", S.missingNote({ label: "Anime", missing: [] }), { text: "", file: "" });
+}
+
+// the texture pass is manual: a style never touches it, in either direction
+{
+  const nodes = graph(), c = canvas();
+  nodes[0].widgets[2].value = "my_face_model.pth";
+  nodes[0].widgets[3].value = 0.4;
+  S.applyStyle(nodes, c, "photo");
+  check("apply leaves the texture model alone", [val(nodes[0], "texture_model"), val(nodes[0], "texture_blend")],
+    ["my_face_model.pth", 0.4]);
+  S.undoStyle(nodes, c);
+  check("undo leaves the texture model alone", val(nodes[0], "texture_model"), "my_face_model.pth");
 }
 
 // undo: exactly the values from before the profile
@@ -95,6 +107,14 @@ const upNode = (nodes) => nodes.find((n) => n.comfyClass === "ApexUpscale");
   S.applyStyle(nodes, c, "anime");
   upNode(nodes).widgets[0].value = "RealESRGAN_x4plus.pth";   // user changes the upscaler by hand
   check("an edited upscaler is reported", S.styleStatus(nodes, c).edited, true);
+}
+
+// the texture pass is manual, so it never makes the style "edited"
+{
+  const nodes = graph(), c = canvas();
+  S.applyStyle(nodes, c, "anime");
+  nodes[0].widgets[2].value = "my_face_model.pth";             // the texture model, chosen by hand
+  check("a texture change is not the style's business", S.styleStatus(nodes, c).edited, false);
 }
 
 // a saved workflow from before 3.3 has no snapshot: the style shows, unedited, and nothing is written

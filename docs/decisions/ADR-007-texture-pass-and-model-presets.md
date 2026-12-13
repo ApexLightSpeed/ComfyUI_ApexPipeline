@@ -27,7 +27,7 @@ The two causes are different:
 
 `web/core/style.js` gives each style an `upscaler` block: a role, name patterns, `preserve` and `refine_denoise`.
 `web/core/models.js` resolves the patterns against the combo's own installed list, ignoring folder, extension and
-case, and rejecting placeholders (`put_…_here`, readmes). The resolved file is written to `upscale_model` when the
+case, and rejecting the placeholder a models folder ships with (`put_…_here`). The resolved file is written to `upscale_model` when the
 style is applied. Applying a style also records the previous values, so `Undo style` restores the user's own
 upscaler.
 

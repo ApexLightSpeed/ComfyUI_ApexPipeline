@@ -18,39 +18,33 @@ const PRESERVE_NONE = "none (today)";
    (shift*d / (1 + (shift-1)*d)); with ~9 detailer steps that leaves about one effective step to rebuild skin, which
    tends to smooth it. 0.08 starts near 0.26. Test it against Photo with the before/after slider.
    The model patterns and the refine denoise are UNTUNED too: they are a sensible starting point per art style,
-   not a measurement. `texture` names the model for the optional detail pass on the fix cards; an empty list
-   leaves it off, which is what every profile ships with. */
+   not a measurement. A profile never touches `texture_model` or `texture_blend`: the texture pass is manual. */
 export const STYLES = {
   photo: { label: "Photo", stages: {
     ApexFaceFix: { area_prompt: "natural look", denoise: 0.15 },
     ApexEyeFix: { area_prompt: "", denoise: 0.15 },
     ApexHandFix: { area_prompt: "", denoise: 0.3 } },
-    upscaler: { role: "photo", patterns: ["ultrasharpv2", "ultrasharp", "remacri", "x4plus"], preserve: "refine", refine_denoise: 0.2 },
-    texture: { patterns: [] } },
+    upscaler: { role: "photo", patterns: ["ultrasharpv2", "ultrasharp", "remacri", "x4plus"], preserve: "refine", refine_denoise: 0.2 } },
   photo_gentle: { label: "Photo · gentle", stages: {
     ApexFaceFix: { area_prompt: "natural look", denoise: 0.08 },
     ApexEyeFix: { area_prompt: "", denoise: 0.08 },
     ApexHandFix: { area_prompt: "", denoise: 0.3 } },
-    upscaler: { role: "photo", patterns: ["ultrasharpv2", "ultrasharp", "remacri", "x4plus"], preserve: "refine", refine_denoise: 0.15 },
-    texture: { patterns: [] } },
+    upscaler: { role: "photo", patterns: ["ultrasharpv2", "ultrasharp", "remacri", "x4plus"], preserve: "refine", refine_denoise: 0.15 } },
   anime: { label: "Anime", stages: {
     ApexFaceFix: { area_prompt: "clean anime face, consistent line art", denoise: 0.1 },
     ApexEyeFix: { area_prompt: "anime eyes, clean highlights", denoise: 0.1 },
     ApexHandFix: { area_prompt: "anime hand, clean line art", denoise: 0.25 } },
-    upscaler: { role: "anime", patterns: ["animesharp", "anime_6b", "anime", "x4plus_anime"], preserve: PRESERVE_NONE, refine_denoise: 0 },
-    texture: { patterns: [] } },
+    upscaler: { role: "anime", patterns: ["animesharp", "anime_6b", "anime", "x4plus_anime"], preserve: PRESERVE_NONE, refine_denoise: 0 } },
   painterly: { label: "Painterly", stages: {
     ApexFaceFix: { area_prompt: "painted face, visible brush strokes", denoise: 0.12 },
     ApexEyeFix: { area_prompt: "", denoise: 0.1 },
     ApexHandFix: { area_prompt: "", denoise: 0.25 } },
-    upscaler: { role: "photo_texture", patterns: ["remacri", "nomos", "x4plus"], preserve: "refine", refine_denoise: 0.15 },
-    texture: { patterns: [] } },
+    upscaler: { role: "photo_texture", patterns: ["remacri", "nomos", "x4plus"], preserve: "refine", refine_denoise: 0.15 } },
   render3d: { label: "3D render", stages: {
     ApexFaceFix: { area_prompt: "3d rendered face, smooth shading", denoise: 0.12 },
     ApexEyeFix: { area_prompt: "3d rendered eyes", denoise: 0.12 },
     ApexHandFix: { area_prompt: "3d rendered hand", denoise: 0.25 } },
-    upscaler: { role: "render3d", patterns: ["ultrasharpv2", "ultrasharp", "nomos"], preserve: "refine", refine_denoise: 0.15 },
-    texture: { patterns: [] } },
+    upscaler: { role: "render3d", patterns: ["ultrasharpv2", "ultrasharp", "nomos"], preserve: "refine", refine_denoise: 0.15 } },
 };
 
 const widget = (node, name) => (node?.widgets || []).find((w) => w.name === name);
@@ -70,25 +64,13 @@ function planFor(preset, nodes) {
   const list = nodes || [];
   const values = {};
   for (const [cls, stage] of Object.entries(preset.stages || {})) values[cls] = { ...stage };
-  const missing = [];
   const up = list.find((n) => type(n) === "ApexUpscale");
   const want = preset.upscaler;
-  if (up) {
-    const file = want ? pickModel(comboValues(up, "upscale_model"), want.patterns) : "";
-    values.ApexUpscale = { upscale_model: file || NO_MODEL,
-      preserve: want?.preserve || PRESERVE_NONE, refine_denoise: want?.refine_denoise || 0 };
-    if (want && !file) missing.push(want.role);
-  }
-  const texture = preset.texture?.patterns?.length ? preset.texture : null;
-  for (const cls of Object.keys(preset.stages || {})) {
-    const node = list.find((n) => type(n) === cls);
-    if (!node) continue;
-    values[cls].texture_model = texture
-      ? (pickModel(comboValues(node, "texture_model"), texture.patterns) || NO_MODEL) : NO_MODEL;
-    values[cls].texture_blend = texture ? (texture.blend ?? 0.6) : 0.6;
-    if (texture && values[cls].texture_model === NO_MODEL) missing.push(texture.role);
-  }
-  return { values, missing: [...new Set(missing)] };
+  if (!up) return { values, missing: [] };
+  const file = pickModel(comboValues(up, "upscale_model"), want.patterns);
+  values.ApexUpscale = { upscale_model: file || NO_MODEL,
+    preserve: want.preserve || PRESERVE_NONE, refine_denoise: want.refine_denoise || 0 };
+  return { values, missing: file ? [] : [want.role] };
 }
 
 function readPlan(nodes, values) {
@@ -169,12 +151,13 @@ export function styleStatus(nodes, canvas) {
     touched: list.filter((n) => preset.stages[type(n)]).length };
 }
 
-/* One line for a card: the first model the style wants and cannot find. Empty when nothing is missing. */
-export function missingText(status) {
+/* What a card shows for the first model the style wants and cannot find: {text, file}. Both empty when nothing
+   is missing. `file` is the one the Civitai link searches for. */
+export function missingNote(status) {
   const role = status?.missing?.[0];
-  if (!role) return "";
-  const info = ROLE_FILES[role];
-  return `${status.label} wants ${info?.file || "an upscale model"}. Not installed.`;
+  if (!role) return { text: "", file: "" };
+  const file = ROLE_FILES[role] || "";
+  return { text: `${status.label} wants ${file || "an upscale model"}. Not installed.`, file };
 }
 
 /* A guess from the checkpoint name. Only ever a chip the user can take or leave; manual stays the default. */
