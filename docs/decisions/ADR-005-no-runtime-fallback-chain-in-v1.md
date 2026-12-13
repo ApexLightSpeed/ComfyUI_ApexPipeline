@@ -30,3 +30,18 @@ The chain itself waits for a written answer to: can a node read `hits` from the 
 - The user always has a way out when detection fails (the mask), which is the actual complaint in the brief.
 - No half-built chain ships. If Task 6 finds a cheap branch, it becomes its own task with its own test.
 - A new dependency (Impact Pack, to run the installed `ultralytics/bbox/face_yolov8*.pt` files) is explicitly out of scope; it needs the user's approval under rule 7.
+
+## Spike result (T6, checked in the installed source)
+
+A chain like "try the face, else the person mask" cannot be built in a static expansion, because nothing exposes
+the hits:
+
+- `lc_pipe_keys.py:34` `found_hits(pipe, image)` and `:77` `updated(pipe, image, ..., hits=...)` keep them inside the
+  pipe under the `lc_found` key.
+- Only LC's own detailers read that key (`lc_inpaint.py:578`, `lc_character_detailer.py:227`), and only to skip a
+  second search for the same word.
+- `LCPipeOut` has no output for it, and no node branches on it.
+
+So the chain would need a new APEX node that unpacks the pipe at run time, plus tests for the run-time branch. It was
+not built. The wired `mask` and `Detector = Person mask · face` cover the same need on request, and neither needs the
+hits.
