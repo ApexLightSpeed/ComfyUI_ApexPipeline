@@ -183,14 +183,30 @@ export function appendSection(ctrl, section, collapsed = false, key = "") {
 export function fillFields(body, entries, { columns = 2, span = [], compact = false } = {}) {
   const grid = h("div", { class: compact ? "apx-fields-compact" : columns === 3 ? "apx-grid3" : "apx-grid2" });
   body.append(grid);
-  for (const { label, name, control: c } of entries) {
+  for (const { label, name, control: c, note } of entries) {
     if (!c) continue;
-    grid.append(field(label, c, { wide: span.includes(name) }));
+    const cell = field(label, c, { wide: span.includes(name) });
+    if (note) cell.append(note);
+    grid.append(cell);
   }
 }
 
 /* A section's 4th slot is either the old collapsed flag or an options object
    { collapsed, columns, span }. */
+/* A small link under a field. It computes its address on click, so a value picked a second ago is always the one
+   that is searched. Nothing is fetched here: the browser opens the page. */
+function hintLink(urlFor) {
+  const a = h("a", { class: "apx-hintlink", href: "#", target: "_blank", rel: "noopener noreferrer",
+    title: "Opens civitai.com in a new tab, filtered to upscale models. APEX sends nothing and downloads nothing." },
+  "Find it on Civitai");
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const url = urlFor();
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+  });
+  return a;
+}
+
 export function addSections(ctrl, spec, refreshers) {
   for (const [title, hint, fields, opts = false] of spec.sections || []) {
     const o = typeof opts === "object" && opts ? opts : { collapsed: !!opts };
@@ -199,7 +215,11 @@ export function addSections(ctrl, spec, refreshers) {
     for (const name of fields) {
       const label = spec.labels?.[name] || name.replaceAll("_", " ");
       const c = control(ctrl, name, refreshers, label);
-      if (c) entries.push({ label, name, control: c });
+      if (!c) continue;
+      const entry = { label, name, control: c };
+      const urlFor = (spec.links || {})[name];
+      if (urlFor) entry.note = hintLink(typeof urlFor === "function" ? () => urlFor(getW(ctrl.node, name)) : () => urlFor);
+      entries.push(entry);
     }
     fillFields(section.body, entries, { columns: o.columns || 2, span: o.span || [] });
     appendSection(ctrl, section, !!o.collapsed);

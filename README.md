@@ -188,6 +188,25 @@ The stage buttons keep your current picture on their own, because they lock Canv
 </details>
 
 <details>
+<summary><b>New in 3.3: style-aware fix and upscale</b></summary>
+
+<br>
+
+Every new input is optional and appended last. Leave them alone and you get exactly the 3.2.7 graph and numbers.
+
+- **Styles you can undo.** The Canvas card has one style picker: Photo, Photo · gentle, Anime, Painterly, 3D render and Custom. It sets the redraw strength and the short area prompt on the fix cards, never the graph. **Undo style** puts your own values back. If you edit a value afterwards, the card says *edited* and never re-applies the style. The values are starting points, not measurements: `docs/testing/style-ab-matrix.md` has blank cells for your own tests.
+- **A style hint from the model name.** A small chip says, for example, *Model looks like Anime · use it*. It only suggests. Nothing changes until you click it, and you can dismiss it.
+- **Where a fix stage looks.** `Detector` stays on *SAM 3 · words* by default. *Person mask · face* boxes the face with LC Person Mask instead. That needs the segformer and vitmatte models; without them the stage runs through SAM 3 and "Ran with" says it fell back. Wire a `mask` input to redraw exactly where you want, and the detector is not used.
+- **The mask path needs one LoRA.** A wired mask or the person mask paints through LC Krea2 AnyPaint, so it needs an AnyPaint LoRA: any LoRA file with `anypaint` in its name. APEX finds it by file name. Without it the stage stops before the run with a message that names the missing file. The default SAM 3 path does not need it.
+- **Keep a baseline.** Switch on `Keep a baseline` on a fix card to save the picture from before that stage to `output/APEX/ab/`. In the Library, press **Compare…** on one picture, then open another, to see the two side by side with the same slider.
+- **Your own upscaler.** `Upscale model` picks any file in `models/upscale_models`; the default `— LC VOSR2 (today) —` keeps the old path. **Find it on Civitai** opens a civitai.com search filtered to upscalers. It is a link only: APEX sends nothing and downloads nothing. `Preserve texture = refine` adds one optional second pass; its default 0 turns it off.
+- **What "Ran with" tells you.** Each fix and upscale card shows what the stage really used: the detector, the SAM 3 file or the AnyPaint LoRA, and the denoise. The same line goes to the console.
+
+Nothing here has been run on a GPU by the author of this change. Judge the picture yourself with the before/after slider.
+
+</details>
+
+<details>
 <summary><b>The 7 workflows</b></summary>
 
 <br>

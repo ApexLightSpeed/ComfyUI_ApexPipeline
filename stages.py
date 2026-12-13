@@ -24,6 +24,7 @@ from .common import (DETECTOR_PERSON, DETECTOR_SAM3, DETECTORS, PIPE, PO_CLIP, P
                      PO_POSITIVE_PROMPT, PO_SAMPLER, PO_SCHEDULER, PO_SEED, PO_VAE, anypaint_lora, choices,
                      combo_input, compare_node, info_line, node_defaults, person_mask_available, pipe_image,
                      require_upstream, unavailable_value, _is_download)
+from .output import baseline_save
 
 log = logging.getLogger("APEX")
 
@@ -81,6 +82,9 @@ def _schema(node_id):
             io.Combo.Input("detector", options=list(DETECTORS), default=DETECTOR_SAM3, optional=True,
                            display_name="Detector",
                            tooltip=f"Where the target is found. {person_note} A wired mask overrides both."),
+            io.Boolean.Input("keep_baseline", default=False, optional=True, display_name="Keep a baseline",
+                             tooltip="Save the picture from before this stage to output/APEX/ab/ so you can compare "
+                                     "the two in the APEX Library. Off by default; the file is kept until you delete it."),
         ],
         outputs=[PIPE.Output("pipe"), io.Image.Output("image"), io.Mask.Output("mask")],
         enable_expand=True,
@@ -118,12 +122,12 @@ def _mask_path(g, pipe, image, mask, target, area_prompt, padding, inpaint_resol
                    boundary_px=32, vlm_reference=True, composite="keep original")
     edited = g.node("LCPipeEdit", pipe=pipe, image=paint.out(0)).out(0)
     compared = compare_node(g, before, paint.out(0))
-    return edited, compared, paint, lora
+    return edited, compared, paint, lora, before
 
 
 def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feather, blend, padding,
             inpaint_resolution, denoise, cfg, tone_match, seed, steps, node_id="ApexFaceFix",
-            mask=None, detector=None):
+            mask=None, detector=None, keep_baseline=False):
     require_upstream("LCPipeOut", "LCPipeEdit", "LCSmartInpaintPipe", "LCPromptToConditioning",
                      "LCBatchImageComparer")
     if not str(target or "").strip():
@@ -141,8 +145,10 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
 
     if path != "sam3":
         g = GraphBuilder()
-        edited, compared, paint, lora = _mask_path(g, pipe, image, mask, target, area_prompt, padding,
-                                                   inpaint_resolution, seed, steps, path == "person")
+        edited, compared, paint, lora, before = _mask_path(g, pipe, image, mask, target, area_prompt, padding,
+                                                           inpaint_resolution, seed, steps, path == "person")
+        if keep_baseline:
+            baseline_save(g, before, pipe, node_id, seed)
         what = "wired mask" if path == "mask" else "person mask (face)"
         line = info_line(name, detector=what, AnyPaint=os.path.basename(lora), target=str(target).strip())
         log.info("[APEX] %s", line)
@@ -176,6 +182,9 @@ def _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feath
         restore["detailer_steps"] = unpacked.out(PO_DETAILER_STEPS)
     out_pipe = g.node("LCPipeEdit", pipe=fixed.out(0), **restore).out(0)
 
+    if keep_baseline:
+        baseline_save(g, before, pipe, node_id, seed)
+
     compared = compare_node(g, before, fixed.out(1))
     # What this stage really used, on the card and in the console (ADR-004). A list: execution.py flattens the
     # ui dict's values, so a bare string would arrive one character at a time.
@@ -195,10 +204,11 @@ def _make(node_id):
 
         @classmethod
         def execute(cls, pipe, target, sam3_model, threshold, grow, feather, blend, padding, inpaint_resolution,
-                    denoise, cfg, tone_match, seed, steps, image=None, area_prompt="", mask=None, detector=None):
+                    denoise, cfg, tone_match, seed, steps, image=None, area_prompt="", mask=None, detector=None,
+                    keep_baseline=False):
             return _expand(pipe, image, target, area_prompt, sam3_model, threshold, grow, feather, blend, padding,
                            inpaint_resolution, denoise, cfg, tone_match, seed, steps, node_id,
-                           mask=mask, detector=detector)
+                           mask=mask, detector=detector, keep_baseline=keep_baseline)
 
     _Stage.__name__ = node_id
     _Stage.__qualname__ = node_id

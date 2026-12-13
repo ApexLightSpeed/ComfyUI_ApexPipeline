@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.3.0
+
+A style-aware release. Every new input is optional and comes last, so a saved workflow loads and runs exactly as before.
+
+- **Styles you can undo.** One picker on the Canvas card sets the fix cards' redraw strength and area prompt. Undo puts your own values back, and an edited style is reported instead of silently re-applied. The style and its snapshot live in the Canvas node's properties; no widget was added.
+- **A style hint from the checkpoint name.** A chip that only suggests a style. It never applies itself.
+- **A fix stage can be pointed at an area.** New optional inputs on the four fix stages: `mask` (wins over the detector) and `detector` (`SAM 3 · words (today)` or `Person mask · face`). Both detector values stay in the list on every machine, so a workflow saved with either loads. Where the person mask cannot run, the stage takes the SAM 3 path and "Ran with" says so.
+- **The mask path needs an AnyPaint LoRA.** It is resolved by file name across installed LoRAs, and a missing one stops before the run with a message that names the file. The default path does not need it.
+- **Keep a baseline.** `Keep a baseline` on a fix card saves the picture from before that stage to `output/APEX/ab/`, with the same metadata as APEX Save. In the Library, **Compare…** then another picture shows the two with the before/after divider.
+- **Your own upscaler.** `Upscale model` accepts any file in `models/upscale_models`; `Preserve texture = refine` adds one optional second pass, off at 0. `Find it on Civitai` is a search link only: no request, no cache, no download.
+- **"Ran with" on every fix and upscale card.** The detector, the model or LoRA file and the denoise, also written to the console.
+- **Nothing here is a quality claim.** No GPU run was made while building this. The A/B matrix in `docs/testing/style-ab-matrix.md` is blank on purpose.
+
 ## 3.2.7
 
 A metadata fix. No node input changed, so saved workflows keep working.

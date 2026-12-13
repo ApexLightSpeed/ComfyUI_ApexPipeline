@@ -7,6 +7,7 @@ import { buildCanvas } from "./surfaces/canvas.js";
 import { buildStage } from "./surfaces/stage.js";
 import { buildReview } from "./surfaces/review.js";
 import { buildPreview, buildSave } from "./surfaces/save.js";
+import { civitaiUpscalersUrl } from "./core/modelhint.js";
 
 export { canvasHolding, anyHolding, findCanvas, applyPrompt } from "./surfaces/controls.js";
 export { reuseImage } from "./surfaces/reuse.js";
@@ -19,7 +20,7 @@ const AP_MAIN = ["lora", "lora_strength", "steps", "sampler_name", "scheduler"];
 const AP_ADV = ["crop_to_mask", "padding", "inpaint_resolution", "boundary_px", "vlm_reference", "composite"];
 const L_FIX = { target: "What to find", area_prompt: "Area prompt (optional)", sam3_model: "SAM 3 model", threshold: "Threshold", denoise: "Denoise",
   blend: "Blend", feather: "Feather", grow: "Mask growth", padding: "Context padding", inpaint_resolution: "Redraw size", cfg: "Guidance",
-  steps: "Steps (0 = from Canvas)", tone_match: "Tone match", detector: "Detector" };
+  steps: "Steps (0 = from Canvas)", tone_match: "Tone match", detector: "Detector", keep_baseline: "Keep a baseline" };
 const FIX_SECTIONS = [
   // The two short fields share the first row; the area prompt and the SAM 3 file take a full row each,
   // so no cell is left empty beside a tall box. The detector sits with the target it replaces; a wired mask
@@ -27,7 +28,7 @@ const FIX_SECTIONS = [
   ["Target", "by word, or a person mask; a wired mask overrides both", ["target", "threshold", "detector", "area_prompt", "sam3_model"], { span: ["area_prompt", "sam3_model"] }],
   // Five numbers: three columns keep the section to two short rows.
   ["Redraw", "low = subtle, high = bigger change", ["denoise", "blend", "feather", "grow", "padding"], { columns: 3 }],
-  ["Advanced", "", ["inpaint_resolution", "cfg", "steps", "tone_match"], { collapsed: true }],
+  ["Advanced", "", ["inpaint_resolution", "cfg", "steps", "tone_match", "keep_baseline"], { collapsed: true }],
 ];
 
 const SURFACE = {
@@ -77,7 +78,9 @@ const SURFACE = {
       ["Texture", "optional second pass", ["preserve", "refine_denoise"]],
       ["Tiling", "", ["tile_size", "vae_tile_size"], true]],
     labels: { upscale_by: "Scale", color_alignment: "Color alignment", tile_size: "Image tile", vae_tile_size: "VAE tile",
-      upscale_model: "Upscale model", preserve: "Preserve texture", refine_denoise: "Refine denoise" } },
+      upscale_model: "Upscale model", preserve: "Preserve texture", refine_denoise: "Refine denoise" },
+    // A link only: the browser opens civitai.com, APEX never fetches or downloads anything.
+    links: { upscale_model: (value) => civitaiUpscalersUrl(value) } },
   ApexVisionPrompt: { kind: "studio", width: 510, minHeight: 650, art: "./art/apex-flow-matrix.jpg",
     sections: [["Prompt", "", ["prompt_text", "preset", "style_tag", "custom_system_prompt"], { span: ["prompt_text"] }],
       ["Vision model", "", ["model_name", "device", "n_gpu_layers", "n_ctx", "n_batch", "max_tokens", "temperature", "top_p", "seed"]]],

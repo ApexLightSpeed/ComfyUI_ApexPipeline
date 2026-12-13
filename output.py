@@ -105,6 +105,23 @@ def add_draft_save(g, image, pipe):
     g.node("LCSaveImage", **args)
 
 
+BASELINE_FOLDER = "APEX/ab"
+
+
+def baseline_save(g, image, pipe, node_id, seed):
+    """Save the picture as it was before a stage, for a later A/B compare: output/APEX/ab/<node>_<seed>.png.
+    Same metadata as APEX Save (prompt, seed, sampler, models, LoRA hashes) so the two files sit side by side in the
+    Library. No numbering and no pruning: a baseline is only written when you ask for it, and you delete it yourself."""
+    if upstream_class("LCSaveImage") is None:
+        log.warning("Baseline save skipped: LC Save Image is not registered.")
+        return None
+    args = _save_args(images=image, filename=safe_stem(f"{node_id}_{seed}"), path=BASELINE_FOLDER, format="png",
+                      quality=95, embed_workflow=False, embed_civitai=False, hash_resources=False)
+    if input_definition("LCSaveImage", "metadata") is not None:
+        args["metadata"] = stamped_metadata(g, pipe)
+    return g.node("LCSaveImage", **args)
+
+
 class ApexReview(io.ComfyNode):
     @classmethod
     def define_schema(cls):

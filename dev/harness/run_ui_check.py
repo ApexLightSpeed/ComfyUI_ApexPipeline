@@ -107,6 +107,47 @@ async def main():
         await pg.evaluate("()=>{window.app.graph._nodes[0].onExecuted({images:[]})}")
         assert await pg.evaluate("document.querySelector('.apx-ranwith').hidden"), "an empty payload must leave the line hidden"
 
+        # T9: the Civitai hint is a link, drawn under the upscale model field.
+        await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexUpscale',6)}""")
+        await pg.evaluate("()=>document.querySelectorAll('details.apx-disclosure').forEach(d=>{d.open=true})")
+        await pg.wait_for_timeout(300)
+        hint = await pg.evaluate("""()=>{const a=document.querySelector('.apx-hintlink');
+          return a ? {text: a.textContent, href: a.getAttribute('href'), rule: a.target, rel: a.rel} : null}""")
+        print("civitai hint:", hint)
+        assert hint and hint["text"] == "Find it on Civitai" and hint["href"] == "#", hint
+        assert hint["rule"] == "_blank" and "noopener" in hint["rel"], hint
+        hint_url = await pg.evaluate("import('/extensions/zz_apex_pipeline/core/modelhint.js').then(m => m.civitaiUpscalersUrl('4x-UltraSharp.pth'))")
+        print("civitai search url:", hint_url)
+        assert hint_url.startswith("https://civitai.com/search/models") and "types=Upscaler" in hint_url, hint_url
+
+        # T10: the baseline switch sits on the fix card, off by default.
+        await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexFaceFix',2)}""")
+        await pg.evaluate("()=>document.querySelectorAll('details.apx-disclosure').forEach(d=>{d.open=true})")
+        await pg.wait_for_timeout(300)
+        baseline_on = await pg.evaluate("window.app.graph._nodes[0].widgets.find(w=>w.name==='keep_baseline').value")
+        has_baseline = await pg.evaluate("(document.body.textContent||'').includes('Keep a baseline')")
+        print("baseline control | shown:", has_baseline, "| default:", baseline_on)
+        assert has_baseline and baseline_on is False, (has_baseline, baseline_on)
+
+        # T12: nothing overflows its card and no button is smaller than a fingertip target.
+        for cls, nid in (("ApexFaceFix", 2), ("ApexUpscale", 6)):
+            await pg.evaluate("""([c,i])=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode(c,i)}""", [cls, nid])
+            await pg.evaluate("()=>document.querySelectorAll('details.apx-disclosure').forEach(d=>{d.open=true})")
+            await pg.wait_for_timeout(300)
+            # 16 px is the height of the existing on/off switch, so that is the floor a card already sets. A control
+            # that collapses (height 0 while visible) or a row that overflows is what this catches.
+            fit = await pg.evaluate("""()=>{const card=document.querySelector('.apx-surface')||document.body;
+              const over=card.scrollWidth - card.clientWidth;
+              const all=[...card.querySelectorAll('button')].filter(b=>b.offsetParent!==null)
+                .map(b=>({t:(b.textContent||b.getAttribute('aria-label')||'').trim().slice(0,20),
+                         h:Math.round(b.getBoundingClientRect().height)}));
+              const small=all.filter(x=>x.h<16);
+              const min=all.length?Math.min(...all.map(x=>x.h)):0;
+              return {over, small, min, count: all.length}}""")
+            print(f"layout {cls}: overflow px:", fit["over"], "| smallest button:", fit["min"], "of", fit["count"],
+                  "| collapsed:", fit["small"])
+            assert fit["over"] <= 2 and not fit["small"], (cls, fit)
+
         # Style profiles: the module must load in the browser, and the Canvas card must carry the controls.
         await pg.evaluate("""()=>{document.getElementById('stage').innerHTML=''; window.app.graph._nodes.length=0; window.makeNode('ApexCanvas',1); window.makeNode('ApexFaceFix',2)}""")
         await pg.wait_for_timeout(300)
@@ -162,6 +203,15 @@ async def main():
         await pg.screenshot(path=str(OUT / "lib_gallery.png"))
         await pg.click(".apx-gcard >> nth=0"); await pg.wait_for_timeout(500)
         await pg.screenshot(path=str(OUT / "lib_gallery_selected.png"))
+        # T10: Compare… on one picture, then open a second one, shows both with the divider.
+        await pg.click("text=Compare…"); await pg.wait_for_timeout(400)
+        await pg.click(".apx-gcard >> nth=1"); await pg.wait_for_timeout(600)
+        compared = await pg.evaluate("document.querySelectorAll('.apx-lib-compare .apx-compare').length")
+        print("library compare blocks:", compared)
+        assert compared == 1, compared
+        await pg.screenshot(path=str(OUT / "lib_compare.png"))
+        await pg.click("text=Clear compare"); await pg.wait_for_timeout(300)
+        await pg.click(".apx-gcard >> nth=0"); await pg.wait_for_timeout(400)
         await pg.keyboard.press("4"); await pg.wait_for_timeout(400)
         r = await pg.evaluate("fetch('/apex/library/images?sort=newest&limit=500').then(r=>r.json())")
         print("rating via key 4:", [i["rating"] for i in r["items"] if i["path"].endswith("00000.png")] if False else "checked")

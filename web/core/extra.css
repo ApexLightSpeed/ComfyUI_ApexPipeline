@@ -176,3 +176,9 @@
 .apx-gcard-heart.is-liked svg path, .apx-heartbtn.is-active svg path { fill: currentColor; }
 .apx-heartbtn.is-active { color: var(--apx-like); border-color: var(--apx-like-line); background: var(--apx-like-veil); box-shadow: none; }
 .apx-heartbtn:disabled { opacity: .4; cursor: default; }
+
+/* A link under a field (Civitai search) and the Library compare block. */
+.apx-hintlink { display: inline-block; margin-top: 3px; font-size: 9.5px; color: var(--apx-ink-faint); text-decoration: none; border-bottom: 1px solid var(--apx-hair-strong); }
+.apx-hintlink:hover { color: var(--apx-gold-hi); border-bottom-color: var(--apx-gold-line); }
+.apx-hintlink:focus-visible { outline: 1px solid var(--apx-gold); outline-offset: 1px; }
+.apx-lib-compare .apx-compare { aspect-ratio: 1 / 1; }

@@ -896,6 +896,15 @@
       ],
       "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
      }
+    ],
+    "keep_baseline": [
+     "BOOLEAN",
+     {
+      "default": false,
+      "label_on": "enabled",
+      "label_off": "disabled",
+      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
+     }
     ]
    }
   },
@@ -1069,6 +1078,15 @@
        "Person mask \u00b7 face"
       ],
       "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
+     }
+    ],
+    "keep_baseline": [
+     "BOOLEAN",
+     {
+      "default": false,
+      "label_on": "enabled",
+      "label_off": "disabled",
+      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
      }
     ]
    }
@@ -1244,6 +1262,15 @@
       ],
       "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
      }
+    ],
+    "keep_baseline": [
+     "BOOLEAN",
+     {
+      "default": false,
+      "label_on": "enabled",
+      "label_off": "disabled",
+      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
+     }
     ]
    }
   },
@@ -1417,6 +1444,15 @@
        "Person mask \u00b7 face"
       ],
       "tooltip": "Where the target is found. Person mask \u00b7 face needs the segformer and vitmatte models; without them the stage falls back to SAM 3 and the run record says so. A wired mask overrides both."
+     }
+    ],
+    "keep_baseline": [
+     "BOOLEAN",
+     {
+      "default": false,
+      "label_on": "enabled",
+      "label_off": "disabled",
+      "tooltip": "Save the picture from before this stage to output/APEX/ab/ so you can compare the two in the APEX Library. Off by default; the file is kept until you delete it."
      }
     ]
    }

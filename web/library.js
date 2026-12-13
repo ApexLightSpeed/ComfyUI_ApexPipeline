@@ -3,6 +3,7 @@
 
 import { api } from "../../scripts/api.js";
 import { h, icon, button, iconButton, clear, toggle } from "./core/dom.js";
+import { createCompare } from "./core/compare.js";
 
 const BASE = "/apex/library";
 
@@ -117,6 +118,7 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
   /* ===================== GALLERY ===================== */
   function galleryView(root) {
     const st = { sort: "newest", q: "", minRating: 0, flag: "", unrated: false, collection: "", tag: "", liked: false, items: [], total: 0,
+      pinned: null,   // first picture of a two-picture compare
       selected: null, limit: 60, loading: false, again: null, collections: [], settings: { prune_drafts: true, draft_keep: 20 } };
     const chosen = new Set();   // images ticked for a bulk action (Ctrl/Shift+click)
     const side = h("div", { class: "apx-lib-side" });
@@ -315,7 +317,13 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
         button("Pick", () => patch(item, { flag: item.flag === "pick" ? "" : "pick" }), { kind: item.flag === "pick" ? "primary" : "ghost" }),
         button("Reject", () => patch(item, { flag: item.flag === "reject" ? "" : "reject" }), { kind: item.flag === "reject" ? "danger" : "ghost" }),
         button(item.liked ? "Liked" : "Like", () => patch(item, { liked: !item.liked }), { kind: item.liked ? "primary" : "ghost", iconName: "heart",
-          title: "Keep this picture for good and find it under Liked" }));
+          title: "Keep this picture for good and find it under Liked" }),
+        button(st.pinned && st.pinned.path === item.path ? "Comparing" : "Compare…", () => {
+          st.pinned = st.pinned && st.pinned.path === item.path ? null : item;
+          paintDetail();
+          toast(st.pinned ? "Now open the second picture." : "Compare cleared.");
+        }, { kind: st.pinned && st.pinned.path === item.path ? "primary" : "ghost", iconName: "swap",
+          title: "Pick this picture, then open another one to see the two side by side" }));
       const tags = h("input", { class: "apx-text", value: (item.tags || []).join(", "), placeholder: "portrait, golden hour, keeper…", "aria-label": "Tags" });
       tags.addEventListener("change", () => patch(item, { tags: tags.value.split(",").map((t) => t.trim()).filter(Boolean) }), { signal });
       const notes = h("textarea", { class: "apx-textarea", rows: 3, placeholder: "What worked? What would you change?", spellcheck: "false" });
@@ -334,8 +342,20 @@ export function openLibrary({ tab = "gallery", onUsePrompt = null, onReuseImage 
       for (const [k, v] of [["File", item.name], ["Size", item.w ? `${item.w} × ${item.h}` : "—"], ["Seed", item.seed ?? "—"], ["Steps / CFG", item.steps ? `${item.steps} / ${item.cfg ?? "—"}` : "—"],
         ["Sampler", [item.sampler, item.scheduler].filter(Boolean).join(" · ") || "—"], ["Model", item.model || "—"], ["LoRAs", (item.loras || []).join(", ") || "—"],
         ["Duel rank", item.duels ? `${Math.round(item.elo)} · ${eloConfidence(item.duels)} (${item.duels} duels)` : "not ranked yet"], ["Saved", new Date(item.mtime * 1000).toLocaleString()]]) kv.append(h("dt", {}, k), h("dd", {}, String(v)));
+      // Compare two pictures with the same divider the stage cards use. Links only, nothing is copied.
+      let shot;
+      if (st.pinned && st.pinned.path !== item.path) {
+        const cmp = createCompare({ signal });
+        cmp.setImages(thumbUrl(st.pinned.path, 1024), thumbUrl(item.path, 1024));
+        shot = h("div", { class: "apx-lib-compare" }, cmp.root,
+          h("div", { class: "apx-btnrow" },
+            h("span", { class: "apx-modehint" }, `Comparing with ${st.pinned.name}`),
+            button("Clear compare", () => { st.pinned = null; paintDetail(); }, { kind: "ghost" })));
+      } else {
+        shot = h("img", { class: "apx-detail-img", src: thumbUrl(item.path, 1024), alt: item.name, onclick: () => window.open(viewUrl(item.path), "_blank"), style: { cursor: "zoom-in" } });
+      }
       detail.append(
-        h("img", { class: "apx-detail-img", src: thumbUrl(item.path, 1024), alt: item.name, onclick: () => window.open(viewUrl(item.path), "_blank"), style: { cursor: "zoom-in" } }),
+        shot,
         h("div", {}, rating), flagRow,
         h("div", {}, h("h4", { class: "apx-lib-h" }, "Tags"), tags),
         h("div", {}, h("h4", { class: "apx-lib-h" }, "Notes"), notes),

@@ -142,6 +142,12 @@ def _install_fakes():
                                             "sam3_model": (sam3, {}), "threshold": ("FLOAT",)}}, ("pipe", "image", "mask")),
         "LCPromptToConditioning": ({"required": {"clip": ("CLIP",), "string": ("STRING",)}}, ("conditioning",)),
         "LCBatchImageComparer": ({"required": {"image_a": ("IMAGE",), "image_b": ("IMAGE",)}}, ("image",)),
+        "LCSaveImageMetadata": ({"required": {"pipe": ("LC_PIPE",)}}, ("metadata",)),
+        "LCSaveImage": ({"required": {"images": ("IMAGE",), "filename": ("STRING",), "path": ("STRING",),
+                                 "format": (["png", "jpeg", "webp"], {}), "quality": ("INT",),
+                                 "embed_workflow": ("BOOLEAN",), "embed_civitai": ("BOOLEAN",),
+                                 "hash_resources": ("BOOLEAN",)},
+                          "optional": {"metadata": ("*",)}}, ("image", "saved_as")),
         "LCVOSRUpscalePipe": ({"required": {"pipe": ("LC_PIPE",), "image": ("IMAGE",),
                                            "upscale_by": (["1.5x", "2x", "3x", "4x"], {}),
                                            "seed": ("INT",), "color_alignment": (["wavelet", "none"], {}),
@@ -219,13 +225,13 @@ def snapshot(nodes):
 def fix_out(node_id="ApexFaceFix", **overrides):
     preset = dict(target="Face", area_prompt="", sam3_model="sam3.1_multiplex_fp16.safetensors", threshold=0.5,
                   grow=4.0, feather=12.0, blend=0.95, padding=120, inpaint_resolution=1024, denoise=0.15,
-                  cfg=1.0, tone_match=True, seed=1, steps=0, mask=None, detector=None)
+                  cfg=1.0, tone_match=True, seed=1, steps=0, mask=None, detector=None, keep_baseline=False)
     preset.update(overrides)
     return stages._expand(EXTERNAL, None, preset["target"], preset["area_prompt"], preset["sam3_model"],
                           preset["threshold"], preset["grow"], preset["feather"], preset["blend"],
                           preset["padding"], preset["inpaint_resolution"], preset["denoise"], preset["cfg"],
                           preset["tone_match"], preset["seed"], preset["steps"], node_id,
-                          mask=preset["mask"], detector=preset["detector"])
+                          mask=preset["mask"], detector=preset["detector"], keep_baseline=preset["keep_baseline"])
 
 
 @contextlib.contextmanager
@@ -419,6 +425,39 @@ def test_face_fix_reports_the_sam3_file_and_its_values():
 ANYPAINT = "Krea 2/Utilities/krea2_anypaint_rank32.safetensors"
 
 
+# ------------------------------------------------------------------------------------------
+# T10: keep the picture from before a stage, for an A/B compare later
+# ------------------------------------------------------------------------------------------
+def test_no_baseline_save_unless_asked():
+    classes = [n["class_type"] for n in snapshot(fix_out().expand)]
+    assert "LCSaveImage" not in classes, classes
+
+
+def test_keep_baseline_saves_the_before_picture():
+    graph = snapshot(fix_out(keep_baseline=True).expand)
+    classes = [n["class_type"] for n in graph]
+    save = [n for n in graph if n["class_type"] == "LCSaveImage"]
+    assert len(save) == 1, classes
+    args = save[0]["inputs"]
+    assert args["images"] == "@n1:7", args            # the picture as it was before the stage
+    assert args["path"] == "APEX/ab" and args["filename"] == "ApexFaceFix_1", args
+    assert args["embed_workflow"] is False and args["embed_civitai"] is False, args
+    assert args["metadata"].startswith("@n"), args      # same metadata node APEX Save uses
+    # the compare node still comes last, and the run record is unchanged
+    assert classes[-1] == "LCBatchImageComparer", classes
+
+
+def test_keep_baseline_works_on_the_mask_path():
+    graph = snapshot(fix_out(keep_baseline=True, mask="<wired mask>").expand)
+    save = [n for n in graph if n["class_type"] == "LCSaveImage"]
+    assert len(save) == 1 and save[0]["inputs"]["images"] == "@n1:7", save
+    assert [n["class_type"] for n in graph].count("LCPipeOut") == 2, graph
+
+
+def test_keep_baseline_does_not_change_the_run_record():
+    assert fix_out(keep_baseline=True).ui["apex_info"] == fix_out().ui["apex_info"]
+
+
 def test_the_detector_always_offers_both_values():
     schema = stages.ApexFaceFix.define_schema()
     detector = [p for p in schema.inputs if p.id == "detector"][0]
@@ -543,6 +582,10 @@ TESTS = [
     test_upscale_graph,
     test_upscale_with_a_wired_image_skips_the_pipe_read,
     test_the_detector_always_offers_both_values,
+    test_no_baseline_save_unless_asked,
+    test_keep_baseline_saves_the_before_picture,
+    test_keep_baseline_works_on_the_mask_path,
+    test_keep_baseline_does_not_change_the_run_record,
     test_a_wired_mask_uses_anypaint_and_needs_no_sam3_model,
     test_an_area_prompt_becomes_the_paint_prompt,
     test_the_mask_path_resolves_the_lora_by_file_name_not_folder,

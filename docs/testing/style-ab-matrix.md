@@ -51,6 +51,7 @@ Models installed at the time of writing (read from `Comfy-Desktop/ComfyUI-Instal
 | Run Face Fix with every new input untouched | Same graph and numbers as 3.2.7 | |
 | Run Upscale with every new input untouched | LC VOSR2, 2x, same as 3.2.7 | |
 | Reload a workflow saved by 3.3.0 | Style chip shows the saved style, or `edited` | |
+| Turn on `Keep a baseline`, then run the stage once more | the same file name for the same seed: no second copy piles up | |
 
 ## D. Manual test checklist
 
@@ -68,3 +69,6 @@ Models installed at the time of writing (read from `Comfy-Desktop/ComfyUI-Instal
 | 8 | Apply a style, edit one value, reload | chip says "edited" | |
 | 9 | Ctrl+B a fix card | banner shows, no run | |
 | 10 | Save with APEX Save | PNG still carries prompt and workflow credit | |
+| 11 | Turn on `Keep a baseline` on Face Fix, run it | `output/APEX/ab/ApexFaceFix_<seed>.png` exists and carries the prompt | |
+| 12 | Library → **Compare…** on one picture, then open another | both pictures show with the divider; Clear compare removes it | |
+| 13 | Upscale → **Find it on Civitai** | a browser tab opens on civitai.com, filtered to upscalers; no download starts in ComfyUI | |
